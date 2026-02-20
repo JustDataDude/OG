@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito, Fredoka } from "next/font/google";
 import { OG92_NAME, OG92_TAGLINE } from "@/lib/og92";
+import ScrollToTopOnLoad from "@/components/ScrollToTopOnLoad";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -27,6 +28,10 @@ export const metadata: Metadata = {
   title: `${OG92_NAME} — ${OG92_TAGLINE}`,
   description: "OG — 92 years young. Still holding. Solana's oldest legend shares wisdom and love with his internet familia.",
   keywords: ["OG", "crypto", "meme coin", "wisdom", "satire", "holding"],
+  icons: {
+    icon: [{ url: "/og-coin.png", type: "image/png" }],
+    apple: "/og-coin.png",
+  },
   openGraph: {
     title: `${OG92_NAME} — ${OG92_TAGLINE}`,
     description: "OG — 92 years young. Still holding. Solana's oldest legend.",
@@ -41,9 +46,12 @@ export const metadata: Metadata = {
 
 const RootLayout = ({ children }: { children: React.ReactNode }) => {
   return (
-    <html lang="en" className={`scroll-smooth ${nunito.variable} ${fredoka.variable}`}>
-      <body className="min-h-screen bg-cream text-charcoal antialiased font-sans overflow-x-hidden">
-        {children}
+    <html lang="en" className={`scroll-smooth scrollbar-hide ${nunito.variable} ${fredoka.variable}`} suppressHydrationWarning>
+      <body className="min-h-screen bg-cream text-charcoal antialiased font-sans overflow-x-hidden scrollbar-hide" suppressHydrationWarning>
+        <div id="__app" suppressHydrationWarning>
+          <ScrollToTopOnLoad />
+          {children}
+        </div>
       </body>
     </html>
   );

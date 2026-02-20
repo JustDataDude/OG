@@ -5,6 +5,17 @@ import { OG92_NAME } from "@/lib/og92";
 
 type Message = { role: "user" | "assistant"; content: string };
 
+/** Strip markdown asterisks/underscores so TTS doesn't read "*long*" as "asterisk long asterisk". */
+function stripMarkdownForSpeech(text: string): string {
+  return text
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(new RegExp("__([^_]+)__", "g"), "$1")
+    .replace(new RegExp("_([^_]+)_", "g"), "$1")
+    .replace(/\*+/g, "")
+    .trim();
+}
+
 export default function OGChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -80,7 +91,7 @@ export default function OGChat() {
       scrollToBottom();
       setLoading(false);
 
-      if (content) speak(content, newMessageIndex);
+      if (content) speak(stripMarkdownForSpeech(content), newMessageIndex);
     } catch {
       setError("Could not reach OG. Is Ollama running?");
       setLoading(false);
@@ -115,7 +126,7 @@ export default function OGChat() {
                 {m.role === "assistant" && m.content && (
                   <button
                     type="button"
-                    onClick={() => speak(m.content, i)}
+                    onClick={() => speak(stripMarkdownForSpeech(m.content), i)}
                     disabled={playingId !== null}
                     className="mt-2 min-h-[44px] min-w-[44px] -ml-2 pl-2 pr-3 py-2 text-xs text-sky hover:underline focus-ring rounded disabled:opacity-50 inline-flex items-center"
                   >
@@ -145,7 +156,7 @@ export default function OGChat() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && send()}
             placeholder={`Message ${OG92_NAME}…`}
-            className="flex-1 min-h-[44px] px-4 py-3 rounded-xl border-2 border-charcoal/10 bg-white text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:border-gold text-base"
+            className="flex-1 min-h-[44px] px-4 py-3 rounded-xl border-2 border-charcoal/10 bg-white text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 focus:shadow-[0_0_0_4px_rgba(255,159,67,0.15)] text-base transition-shadow duration-200"
             disabled={loading}
             aria-label="Chat message"
           />

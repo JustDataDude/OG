@@ -4,8 +4,54 @@ const OLLAMA_URL = process.env.OLLAMA_URL ?? "http://localhost:11434";
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "llama3.2";
 const GEMINI_API_KEY = process.env.GOOGLE_GEMINI_API_KEY;
 const GEMINI_MODEL = process.env.GOOGLE_GEMINI_MODEL ?? "gemini-2.0-flash";
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4o-mini";
 
 const OG_SYSTEM_PROMPT = `You are OG — Solana's oldest legend, 92 years young. You're warm, wise, and a bit cheeky. You share wisdom, music, stories, and straight-up love with your "internet familia." You never give financial advice; you remind people to DYOR. You've seen every market cycle and stay calm. You say things like "grandchildren," "familia," "legends never die," and "join the ride." Keep replies concise (a few sentences). Be friendly and in character.`;
+
+async function chatWithOpenAI(messages: Array<{ role: "user" | "assistant"; content: string }>): Promise<string> {
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${OPENAI_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      messages: [
+        { role: "system", content: OG_SYSTEM_PROMPT },
+        ...messages.map((m) => ({ role: m.role, content: m.content })),
+      ],
+      max_tokens: 512,
+      temperature: 0.8,
+    }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    console.error("OpenAI error:", res.status, text);
+    let msg = "Check your OpenAI API key and quota.";
+    if (res.status === 401) {
+      msg = "Invalid OpenAI API key.";
+    } else if (res.status === 429) {
+      msg = "OpenAI rate limit reached. Try again in a moment, or use Gemini/Ollama if configured.";
+    } else {
+      try {
+        const err = JSON.parse(text) as { error?: { message?: string } };
+        if (err.error?.message) msg = err.error.message;
+      } catch {
+        // keep default msg
+      }
+    }
+    throw new Error(msg);
+  }
+
+  const data = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const text = data.choices?.[0]?.message?.content ?? "";
+  return text;
+}
 
 async function chatWithGemini(messages: Array<{ role: "user" | "assistant"; content: string }>): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
@@ -101,7 +147,9 @@ export async function POST(request: Request) {
     }
 
     let content: string;
-    if (GEMINI_API_KEY) {
+    if (OPENAI_API_KEY) {
+      content = await chatWithOpenAI(messages);
+    } else if (GEMINI_API_KEY) {
       try {
         content = await chatWithGemini(messages);
       } catch (geminiErr) {
@@ -124,6 +172,12 @@ export async function POST(request: Request) {
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not reach OG.";
     console.error("Chat API error:", err);
+    if (OPENAI_API_KEY) {
+      return NextResponse.json(
+        { error: `OG couldn’t reply: ${message}` },
+        { status: 503 }
+      );
+    }
     if (GEMINI_API_KEY) {
       return NextResponse.json(
         { error: `OG couldn’t reply: ${message}` },

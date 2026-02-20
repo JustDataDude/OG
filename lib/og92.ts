@@ -148,17 +148,17 @@ export const HOW_IT_WORKS = [
   {
     title: "What this is",
     description: "Solana's oldest legend — 92 years young. Sharing wisdom, music, stories, and straight-up love with my internet familia. It's a vibe. It's community. Legends never die.",
-    emoji: "🧓",
+    icon: "legend",
   },
   {
     title: "What this isn't",
     description: "Financial advice. A get-rich-quick scheme. A promise of gains. OG is entertainment and community. We're here to share the ride together, not to take your money and run.",
-    emoji: "🚫",
+    icon: "shield",
   },
   {
     title: "How to join the vibe",
     description: "Copy the contract address. Swap on your favorite DEX. Share the wisdom. Join the ride, grandchildren! No complicated tokenomics. No roadmap to Mars. Just vibes and familia.",
-    emoji: "✨",
+    icon: "join",
   },
 ];
 

@@ -1,18 +1,18 @@
-"use client";
-
 import Image from "next/image";
-import { useState } from "react";
 import Header from "@/components/Header";
 import Section from "@/components/Section";
+
+// Force full static HTML at build so server and client match (no hydration mismatch)
+export const dynamic = "force-static";
+
+import BackToTop from "@/components/BackToTop";
+import HeroSection from "@/components/HeroSection";
 import OGChat from "@/components/OGChat";
+import CopyrightYear from "@/components/CopyrightYear";
 import CopyButton from "@/components/CopyButton";
 import SocialLinks from "@/components/SocialLinks";
-import OgStamp from "@/components/OgStamp";
 import {
   OG92_NAME,
-  OG92_TAGLINE,
-  OG92_SUBLINE,
-  OG92_HERO_SUBTEXT,
   OG92_STORY,
   OG92_CTA,
   CONTRACT_ADDRESS,
@@ -29,138 +29,20 @@ import {
 // ============================================
 // Video Banner
 // ============================================
-const VideoBanner = () => {
-  return (
-    <div className="w-full bg-charcoal overflow-hidden">
-      <video
-        className="w-full h-auto max-h-[50vh] object-cover"
-        autoPlay
-        muted
-        loop
-        playsInline
-        aria-label="OG banner"
-      >
-        <source src="/OGBannerfinal.mp4" type="video/mp4" />
-      </video>
-    </div>
-  );
-};
-
-// ============================================
-// Hero Section
-// ============================================
-const HeroSection = () => {
-  const [imageError, setImageError] = useState(false);
-
-  return (
-    <section className="min-h-screen flex items-center pt-20 sm:pt-16 pb-8 px-4 sm:px-6 lg:px-8 bg-gradient-warm relative overflow-hidden">
-      {/* Sticker: trophy - top right; smaller on mobile to avoid overlap */}
-      <div className="absolute top-20 right-4 sm:right-8 lg:right-16 w-24 h-32 sm:w-32 sm:h-40 lg:w-40 lg:h-52 z-10 pointer-events-none opacity-80 sm:opacity-90 hover:opacity-100 transition-opacity">
-        <Image
-          src="/og92-sticker-trophy.png"
-          alt=""
-          width={160}
-          height={208}
-          className="object-contain drop-shadow-lg w-full h-full"
-        />
-      </div>
-      <div className="container-main w-full">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          {/* Left: Text content */}
-          <div className="space-y-6 animate-fade-in-up">
-            {/* Eyebrow */}
-            <span className="inline-flex items-center gap-2 text-sm font-medium text-gold">
-              <span className="w-2 h-2 rounded-full bg-gold animate-pulse" />
-              Solana&apos;s oldest legend
-            </span>
-
-            {/* Heading */}
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif font-bold text-charcoal leading-tight">
-              {OG92_NAME}
-            </h1>
-
-            {/* Taglines */}
-            <div className="space-y-2">
-              <p className="text-xl sm:text-2xl text-charcoal/80 font-medium">
-                {OG92_TAGLINE}
-              </p>
-              <p className="text-lg text-charcoal/60 italic">
-                &ldquo;{OG92_SUBLINE}&rdquo;
-              </p>
-              <p className="text-base text-charcoal/70 max-w-md">
-                {OG92_HERO_SUBTEXT}
-              </p>
-            </div>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap gap-4 pt-4">
-              <CopyButton
-                text={CONTRACT_ADDRESS}
-                label="Copy CA"
-                variant="primary"
-              />
-              <a href="#about" className="btn-secondary">
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                  />
-                </svg>
-                Join the ride
-              </a>
-            </div>
-          </div>
-
-          {/* Right: OG coin */}
-          <div className="flex justify-center lg:justify-end animate-fade-in-up delay-200">
-            <div className="relative">
-              {!imageError ? (
-                <div className="relative w-72 h-72 sm:w-80 sm:h-80 lg:w-96 lg:h-96 rounded-full overflow-hidden shadow-lift border-4 border-white ring-4 ring-gold/20">
-                  <Image
-                    src="/og-coin.png"
-                    alt="OG coin — Oldest Grandpa, EST 1933"
-                    fill
-                    sizes="(max-width: 640px) 288px, (max-width: 1024px) 320px, 384px"
-                    className="object-contain"
-                    priority
-                    onError={() => setImageError(true)}
-                  />
-                </div>
-              ) : (
-                <div className="w-72 h-72 sm:w-80 sm:h-80 lg:w-96 lg:h-96 rounded-full bg-parchment border-4 border-white shadow-lift flex flex-col items-center justify-center">
-                  <span className="text-8xl font-display font-bold text-gold/30">92</span>
-                  <span className="text-lg font-display text-charcoal/40 mt-2">{OG92_NAME}</span>
-                  <OgStamp size="lg" className="mt-4 opacity-40" />
-                </div>
-              )}
-
-              {/* Decorative elements */}
-              <div className="absolute -top-4 -right-4 w-16 h-16 bg-gold/10 rounded-full blur-2xl" />
-              <div className="absolute -bottom-6 -left-6 w-24 h-24 bg-sky/10 rounded-full blur-2xl" />
-            </div>
-          </div>
-        </div>
-      </div>
-      {/* Sticker: glow stick - bottom left; smaller on mobile */}
-      <div className="absolute bottom-8 left-2 sm:left-4 lg:left-12 w-20 h-28 sm:w-28 sm:h-36 lg:w-36 lg:h-44 z-10 pointer-events-none opacity-80 sm:opacity-90 hover:opacity-100 transition-opacity">
-        <Image
-          src="/og92-sticker-glow.png"
-          alt=""
-          width={144}
-          height={176}
-          className="object-contain drop-shadow-lg w-full h-full"
-        />
-      </div>
-    </section>
-  );
-};
+const VideoBanner = () => (
+  <div className="w-full bg-charcoal overflow-hidden">
+    <video
+      className="w-full h-auto max-h-[50vh] object-cover"
+      autoPlay
+      muted
+      loop
+      playsInline
+      aria-label="OG banner"
+    >
+      <source src="/OGBannerfinal.mp4" type="video/mp4" />
+    </video>
+  </div>
+);
 
 // ============================================
 // Hook Strip (Badges)
@@ -189,17 +71,18 @@ const AboutSection = () => {
     <Section id="about" variant="parchment">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-12">
+        <div className="text-center mb-8">
           <h2 className="section-heading">
             About {OG92_NAME}
           </h2>
-          <p className="section-subheading mx-auto">
-            The heart of Solana&apos;s oldest legend.
+          <p className="text-xl sm:text-2xl text-charcoal/85 font-serif max-w-2xl mx-auto mt-2 leading-snug">
+            The heart of Solana&apos;s{" "}
+            <span className="text-gradient-gold font-semibold">oldest legend</span>.
           </p>
         </div>
 
         {/* What OG is about - video */}
-        <div className="mb-12">
+        <div className="mb-8">
           <h3 className="text-xl font-display font-bold text-charcoal mb-4 text-center">
             See what {OG92_NAME} is about
           </h3>
@@ -217,7 +100,7 @@ const AboutSection = () => {
         </div>
 
         {/* Lore */}
-        <div className="card bg-white p-8 mb-10">
+        <div className="card bg-white p-8 mb-8">
           <p className="text-lg text-charcoal/80 leading-relaxed mb-6">
             {OG92_STORY} Creator fees? All given back to the local community — as donations of toys, food, and help for those in need.
           </p>
@@ -227,7 +110,7 @@ const AboutSection = () => {
         </div>
 
         {/* OG's Rules */}
-        <div className="mb-12">
+        <div className="mb-8">
           <h3 className="text-xl font-serif font-bold text-charcoal mb-4 text-center">
             {OG92_NAME}&apos;s Rules
           </h3>
@@ -280,7 +163,7 @@ const CommunitySection = () => {
         <h2 className="section-heading mb-4">
           Creator fees. Community love.
         </h2>
-        <p className="section-subheading mx-auto mb-10">
+        <p className="section-subheading mx-auto mb-6">
           {COMMUNITY_BLURB}
         </p>
         <div className="flex flex-wrap justify-center gap-4">
@@ -306,7 +189,7 @@ const RoadmapSection = () => {
   return (
     <Section id="roadmap" variant="parchment">
       <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-10">
+        <div className="text-center mb-6">
           <h2 className="section-heading">
             {ROADMAP_TITLE}
           </h2>
@@ -345,15 +228,12 @@ const RoadmapSection = () => {
 const ChatSection = () => {
   return (
     <Section id="chat" variant="default">
-      <div className="text-center mb-10">
+      <div className="text-center mb-6">
         <h2 className="section-heading">
           Talk to {OG92_NAME}
         </h2>
         <p className="section-subheading mx-auto">
-          Chat with OG — his voice is powered by ElevenLabs. Replies use Gemini when deployed, or your local Ollama in dev.
-        </p>
-        <p className="text-sm text-charcoal/60 mt-2">
-          Set <code className="bg-charcoal/10 px-1 rounded">GOOGLE_GEMINI_API_KEY</code> in env for cloud chat, or run Ollama locally (e.g. <code className="bg-charcoal/10 px-1 rounded">ollama run gemma3:4b</code>).
+          Chat with OG — his voice is powered by ElevenLabs.
         </p>
       </div>
       <OGChat />
@@ -367,7 +247,7 @@ const ChatSection = () => {
 const HowSection = () => {
   return (
     <Section id="how" variant="default">
-      <div className="text-center mb-12">
+      <div className="text-center mb-8">
         <h2 className="section-heading">
           How It Works
         </h2>
@@ -377,14 +257,31 @@ const HowSection = () => {
       </div>
 
       <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-        {HOW_IT_WORKS.map((card, index) => (
+        {HOW_IT_WORKS.map((card) => (
           <div
             key={card.title}
             className="card-hover p-6 text-center"
-            style={{ animationDelay: `${index * 100}ms` }}
           >
-            {/* Emoji */}
-            <span className="text-4xl mb-4 block">{card.emoji}</span>
+            {/* Icon - professional but fun (fallback if icon missing) */}
+            <div className="mb-4 flex justify-center min-h-[3rem] items-center">
+              {card.icon === "legend" && (
+                <svg className="w-12 h-12 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8L12 2Z" />
+                </svg>
+              )}
+              {card.icon === "shield" && (
+                <svg className="w-12 h-12 text-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              )}
+              {card.icon === "join" && (
+                <svg className="w-12 h-12 text-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M18 13v6a2 2 0 01-2 2H8a2 2 0 01-2-2v-6" />
+                  <polyline points="15 10 12 13 9 10" />
+                  <line x1="12" y1="13" x2="12" y2="3" />
+                </svg>
+              )}
+            </div>
             
             {/* Title */}
             <h3 className="text-xl font-serif font-bold text-charcoal mb-3">
@@ -407,8 +304,18 @@ const HowSection = () => {
 // ============================================
 const ContractSection = () => {
   return (
-    <Section id="contract" variant="parchment">
-      <div className="max-w-3xl mx-auto text-center">
+    <Section id="contract" variant="parchment" className="relative overflow-visible">
+      {/* Sticker: OG knight - left of contract address */}
+      <div className="absolute bottom-8 left-4 sm:left-6 lg:left-12 w-20 h-28 sm:w-28 sm:h-36 lg:w-36 lg:h-48 z-10 pointer-events-none opacity-85 sm:opacity-90 hover:opacity-100 transition-opacity flex items-end">
+        <Image
+          src="/og92-sticker-knight.png"
+          alt=""
+          width={144}
+          height={192}
+          className="object-contain drop-shadow-lg w-full h-full object-bottom"
+        />
+      </div>
+      <div className="max-w-3xl mx-auto text-center relative lg:ml-24">
         <h2 className="section-heading mb-4">
           Contract Address
         </h2>
@@ -417,7 +324,7 @@ const ContractSection = () => {
         </p>
 
         {/* Contract Box */}
-        <div className="card bg-white p-6 mb-8">
+        <div className="card bg-white p-6 mb-8 transition-shadow duration-200 focus-within:shadow-[0_0_0_2px_rgba(255,159,67,0.25),0_8px_30px_-6px_rgba(255,159,67,0.2)]">
           <div className="flex flex-col sm:flex-row items-center gap-4">
             {/* Address display */}
             <div className="flex-1 w-full">
@@ -451,7 +358,7 @@ const ContractSection = () => {
 // ============================================
 const Footer = () => {
   return (
-    <footer className="bg-charcoal text-white/80 py-12 px-4 sm:px-6 lg:px-8">
+    <footer className="bg-charcoal text-white/80 py-12 px-4 sm:px-6 lg:px-8 footer-top-gradient">
       <div className="container-main text-center">
         {/* Main message */}
         <p className="text-xl font-serif mb-2">
@@ -469,9 +376,9 @@ const Footer = () => {
         {/* Divider */}
         <div className="w-16 h-px bg-white/20 mx-auto mb-6" />
 
-        {/* Copyright */}
+        {/* Copyright - year rendered client-only to avoid hydration mismatch */}
         <p className="text-xs text-white/40">
-          © {new Date().getFullYear()} {OG92_NAME}. Made with 💛 and caffeine.
+          © <CopyrightYear /> {OG92_NAME}. All rights reserved.
         </p>
       </div>
     </footer>
@@ -485,15 +392,22 @@ const HomePage = () => {
   return (
     <>
       <Header />
-      <main className="overflow-x-hidden">
+      <BackToTop />
+      <main className="overflow-x-hidden" suppressHydrationWarning>
         <VideoBanner />
         <HeroSection />
         <HookStrip />
+        <div className="section-divider w-full" aria-hidden />
         <AboutSection />
+        <div className="section-divider w-full" aria-hidden />
         <CommunitySection />
+        <div className="section-divider w-full" aria-hidden />
         <RoadmapSection />
+        <div className="section-divider w-full" aria-hidden />
         <ChatSection />
+        <div className="section-divider w-full" aria-hidden />
         <HowSection />
+        <div className="section-divider w-full" aria-hidden />
         <ContractSection />
       </main>
       <Footer />

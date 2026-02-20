@@ -27,13 +27,18 @@ Follow these steps in order. You’ll use **GitHub** (free) to store your code a
 - **In Cursor:** press **Ctrl+`** (backtick) to open the terminal, or use **Terminal → New Terminal**
 - Make sure you’re in the project folder: `C:\Users\zacka\OneDrive\Desktop\OG92v2`
 
+**Optional:** So your commits show your name on GitHub, run these once (use your real name and the email tied to your GitHub account):
+```powershell
+git config --global user.name "Your Name"
+git config --global user.email "your@email.com"
+```
+
 ### Step 1.4 – Connect your project to GitHub and push
 
-In the terminal, run these commands **one at a time**. Replace `YOUR_GITHUB_USERNAME` and `YOUR_REPO_NAME` with your real GitHub username and the repo name you chose (e.g. `zacka` and `og92`):
+Your project already has one commit and is on the `main` branch. In the terminal, run these commands **one at a time**. Replace `YOUR_GITHUB_USERNAME` and `YOUR_REPO_NAME` with your real GitHub username and the repo name you chose (e.g. `zacka` and `og92`):
 
 ```powershell
 git remote add origin https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPO_NAME.git
-git branch -M main
 git push -u origin main
 ```
 

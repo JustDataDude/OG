@@ -35,12 +35,22 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
-  
+  html::-webkit-scrollbar {
+    display: none;
+  }
+
   body {
     @apply bg-cream text-charcoal font-sans;
     font-feature-settings: "kern" 1, "liga" 1;
     -webkit-tap-highlight-color: transparent;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  body::-webkit-scrollbar {
+    display: none;
   }
   
   h1, h2, h3, h4, h5, h6 {
@@ -63,14 +73,18 @@
     border-color: #B8E6E0;
   }
   
-  /* Card with hover lift effect */
+  /* Card with hover lift + gradient border */
   .card-hover {
-    @apply card transition-all duration-300;
+    @apply card transition-all duration-300 ease-out;
   }
-  
   .card-hover:hover {
     @apply shadow-lift;
-    transform: translateY(-4px);
+    transform: translateY(-6px) scale(1.02);
+    border-color: transparent;
+    background-image: linear-gradient(white, white), linear-gradient(135deg, var(--color-gold), var(--color-sky));
+    background-origin: border-box;
+    background-clip: padding-box, border-box;
+    border: 2px solid transparent;
   }
   
   /* Parchment-style card - tropical surf */
@@ -80,13 +94,16 @@
     border-color: #B8E6E0;
   }
   
-  /* Primary button - mango; min height for touch */
+  /* Primary button - mango + gold glow on hover */
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px]
            bg-gold text-white font-medium rounded-xl
            transition-all duration-300
-           hover:bg-gold-dark hover:shadow-lift
+           hover:bg-gold-dark
            active:scale-[0.98];
+  }
+  .btn-primary:hover {
+    box-shadow: 0 8px 30px -6px rgba(255, 159, 67, 0.45), 0 4px 15px -4px rgba(232, 139, 46, 0.3);
   }
   
   /* Secondary/outline button */
@@ -121,9 +138,9 @@
     border-color: rgba(0, 206, 201, 0.3);
   }
   
-  /* Section wrapper - responsive padding for mobile */
+  /* Section wrapper - tighter vertical spacing */
   .section-wrapper {
-    @apply px-4 sm:px-6 lg:px-8 py-12 sm:py-16 md:py-24;
+    @apply px-4 sm:px-6 lg:px-8 py-8 sm:py-10 md:py-14;
   }
 
   /* Safe area for notched devices (e.g. iPhone) */
@@ -138,9 +155,16 @@
     @apply max-w-6xl mx-auto;
   }
   
-  /* Section heading - responsive for mobile */
+  /* Section heading - responsive + subtle depth */
   .section-heading {
     @apply text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-serif text-charcoal mb-4;
+    text-shadow: 0 1px 2px rgba(13, 92, 92, 0.06);
+  }
+
+  /* Section divider - gradient line between sections */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 159, 67, 0.25), rgba(0, 206, 201, 0.35), transparent);
   }
   
   /* Section subheading */
@@ -197,6 +221,24 @@
   .focus-ring {
     @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2;
   }
+
+  /* Nav link with animated underline */
+  .nav-link-underline {
+    @apply relative text-charcoal/70 hover:text-gold transition-colors duration-200;
+  }
+  .nav-link-underline::after {
+    content: "";
+    @apply absolute left-4 right-4 bottom-2 h-0.5 bg-gold scale-x-0 origin-center transition-transform duration-200;
+  }
+  .nav-link-underline:hover::after {
+    @apply scale-x-100;
+  }
+
+  /* Footer top edge gradient */
+  .footer-top-gradient {
+    border-top: 3px solid transparent;
+    border-image: linear-gradient(90deg, transparent, rgba(255, 159, 67, 0.3), rgba(0, 206, 201, 0.25), transparent) 1;
+  }
 }
 
 /* ============================================
@@ -235,3 +277,76 @@
 .stagger-fade > *:nth-child(10) { animation-delay: 0.55s; }
 .stagger-fade > *:nth-child(11) { animation-delay: 0.6s; }
 .stagger-fade > *:nth-child(12) { animation-delay: 0.65s; }
+
+/* Scroll-reveal: animate when in view */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+.scroll-reveal.scroll-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stagger children when parent scroll-reveal becomes visible */
+.scroll-reveal-stagger {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.45s ease-out, transform 0.45s ease-out;
+}
+.scroll-reveal-visible .scroll-reveal-stagger:nth-child(1) { transition-delay: 0.05s; }
+.scroll-reveal-visible .scroll-reveal-stagger:nth-child(2) { transition-delay: 0.15s; }
+.scroll-reveal-visible .scroll-reveal-stagger:nth-child(3) { transition-delay: 0.25s; }
+.scroll-reveal-visible .scroll-reveal-stagger:nth-child(4) { transition-delay: 0.35s; }
+.scroll-reveal-visible .scroll-reveal-stagger:nth-child(5) { transition-delay: 0.45s; }
+.scroll-reveal-visible .scroll-reveal-stagger:nth-child(6) { transition-delay: 0.55s; }
+.scroll-reveal-visible .scroll-reveal-stagger {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Subtle float for hero elements */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+/* Soft gradient shift for hero (optional) */
+@keyframes gradientShift {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.92; }
+}
+
+/* Eyebrow shimmer */
+@keyframes shimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
+}
+.animate-shimmer {
+  animation: shimmer 2.5s ease-in-out infinite;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal,
+  .scroll-reveal.scroll-reveal-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .scroll-reveal-stagger {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .animate-float,
+  .animate-fade-in-up,
+  .animate-shimmer,
+  .stagger-fade > * {
+    animation: none;
+  }
+}

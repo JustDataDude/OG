@@ -6,6 +6,7 @@ import { NAV_LINKS, OG92_NAME } from "@/lib/og92";
 /**
  * Sticky header with desktop nav and mobile drawer.
  * Touch-friendly (min 44px tap targets on mobile).
+ * Always renders same structure so server and client HTML match (no hydration mismatch).
  */
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -47,7 +48,7 @@ const Header = () => {
                 <a
                   key={link.href}
                   href={link.href}
-                  className="px-4 py-2.5 min-h-[44px] flex items-center text-sm font-medium text-charcoal/70 hover:text-gold rounded-lg transition-colors focus-ring"
+                  className="nav-link-underline px-4 py-2.5 min-h-[44px] flex items-center text-sm font-medium rounded-lg focus-ring"
                 >
                   {link.label}
                 </a>

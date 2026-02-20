@@ -42,7 +42,7 @@ const CopyButton = ({
     <button
       type="button"
       onClick={handleCopy}
-      className={`${baseClass} ${className} focus-ring relative`}
+      className={`${baseClass} ${className} focus-ring relative transition-transform duration-200 ${copied ? "scale-105" : ""}`}
       aria-label={copied ? "Copied!" : `Copy ${label}`}
     >
       {variant === "icon" ? (
