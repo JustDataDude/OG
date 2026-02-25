@@ -26,7 +26,11 @@ export default function BackToTop() {
   if (!mounted) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-40" aria-hidden>
+    <div
+      className="fixed z-40 right-4 sm:right-6 bottom-4 sm:bottom-6"
+      style={{ paddingBottom: "env(safe-area-inset-bottom, 0)", paddingRight: "env(safe-area-inset-right, 0)" }}
+      aria-hidden
+    >
       {visible ? (
         <button
           type="button"

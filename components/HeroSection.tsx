@@ -10,7 +10,7 @@ export default function HeroSection() {
   const [imageError, setImageError] = useState(false);
 
   return (
-    <section className="min-h-screen flex items-center pt-20 sm:pt-16 pb-8 px-4 sm:px-6 lg:px-8 bg-gradient-warm relative overflow-hidden">
+    <section className="min-h-[100dvh] sm:min-h-screen flex items-center pt-20 sm:pt-16 pb-8 bg-gradient-warm relative overflow-hidden px-4 sm:px-6 lg:px-8 safe-area-padding safe-area-bottom">
       {/* Sticker: trophy - top right */}
       <div className="absolute top-20 right-4 sm:right-8 lg:right-16 w-24 h-32 sm:w-32 sm:h-40 lg:w-40 lg:h-52 z-10 pointer-events-none opacity-80 sm:opacity-90 hover:opacity-100 transition-opacity">
         <Image

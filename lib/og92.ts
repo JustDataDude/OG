@@ -108,6 +108,7 @@ export const OG_CHAT_SYSTEM_PROMPT = `You are OG — Solana's oldest legend, 92 
 
 // ---- Navigation Links ----
 export const NAV_LINKS = [
+  { label: "Play", href: "/game" },
   { label: "About", href: "#about" },
   { label: "Community", href: "#community" },
   { label: "Roadmap", href: "#roadmap" },

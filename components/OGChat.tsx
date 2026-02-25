@@ -103,7 +103,7 @@ export default function OGChat() {
       <div className="card overflow-hidden flex flex-col">
         <div
           ref={listRef}
-          className="min-h-[200px] max-h-[50vh] sm:max-h-[420px] overflow-y-auto overflow-x-hidden p-4 space-y-4 bg-parchment/30"
+          className="min-h-[200px] max-h-[40vh] sm:max-h-[420px] overflow-y-auto overflow-x-hidden p-4 space-y-4 bg-parchment/30 overscroll-behavior-contain"
         >
           {messages.length === 0 && (
             <p className="text-charcoal/60 text-center py-8 text-sm">
@@ -149,22 +149,26 @@ export default function OGChat() {
             {error}
           </p>
         )}
-        <div className="p-4 border-t border-charcoal/10 flex flex-col sm:flex-row gap-3">
+        <div
+          className="p-4 border-t border-charcoal/10 flex flex-col sm:flex-row gap-3"
+          style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0))" }}
+        >
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && send()}
             placeholder={`Message ${OG92_NAME}…`}
-            className="flex-1 min-h-[44px] px-4 py-3 rounded-xl border-2 border-charcoal/10 bg-white text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 focus:shadow-[0_0_0_4px_rgba(255,159,67,0.15)] text-base transition-shadow duration-200"
+            className="flex-1 min-h-[44px] px-4 py-3 rounded-xl border-2 border-charcoal/10 bg-white text-charcoal placeholder:text-charcoal/40 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/30 focus:shadow-[0_0_0_4px_rgba(255,159,67,0.15)] text-base transition-shadow duration-200 touch-manipulation"
             disabled={loading}
             aria-label="Chat message"
+            autoComplete="off"
           />
           <button
             type="button"
             onClick={send}
             disabled={loading || !input.trim()}
-            className="btn-primary shrink-0 w-full sm:w-auto"
+            className="btn-primary shrink-0 w-full sm:w-auto min-h-[44px] touch-manipulation"
           >
             Send
           </button>

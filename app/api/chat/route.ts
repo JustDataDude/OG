@@ -80,7 +80,7 @@ async function chatWithGemini(messages: Array<{ role: "user" | "assistant"; cont
     console.error("Gemini error:", res.status, text);
     let msg = "Check your Gemini API key and quota.";
     if (res.status === 429) {
-      msg = "Free chat limit reached. Wait a minute and try again, or use Ollama locally (run ollama, then remove GOOGLE_GEMINI_API_KEY from .env.local) for unlimited chat.";
+      msg = "OG's a bit busy right now — too many grandchildren chatting at once! Try again in a minute. Legends never die.";
     } else {
       try {
         const err = JSON.parse(text) as { error?: { message?: string } };

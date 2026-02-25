@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>OG Saves the Day</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.60.0/phaser.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            font-family: 'Press Start 2P', cursive;
+        }
+        #game-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+        }
+        #orientation-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            color: white;
+            z-index: 1000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        #orientation-overlay h1 { font-size: 16px; margin-bottom: 10px; color: #f1c40f; font-family: 'Press Start 2P', cursive; }
+        @media screen and (orientation: portrait) {
+            #orientation-overlay { display: flex; }
+        }
+    </style>
+</head>
+<body>
+    <div id="orientation-overlay">
+        <h1>PLEASE ROTATE DEVICE</h1>
+        <p>OG Saves the Day requires Landscape mode to play.</p>
+        <div style="margin-top: 20px; font-size: 40px;">📱🔄</div>
+    </div>
+    <div id="game-container"></div>
+
+<script>
+/**
+ * OG Saves the Day - Final Build
+ * Fixed: Word spacing, UI bugs, Physics Tunneling, Invisible Walls
+ * Integrated: Custom Procedural Sprite matching user provided art
+ */
+
+const CONFIG = {
+    width: 640,
+    height: 360,
+    pixelArt: true,
+    
+    // Horizontal Movement
+    accel: 1000,         
+    turnAccel: 2000,    
+    drag: 1200,         
+    maxSpeed: 210,      
+    airControl: 0.8,    
+    
+    // Vertical Movement
+    baseGravity: 1000,
+    fallMultiplier: 2.2,    
+    lowJumpMultiplier: 4.0, 
+    jumpForce: -420,    
+    doubleJumpForce: -380, 
+    maxFallSpeed: 600,
+    
+    // Grace windows
+    coyoteTime: 120,    
+    jumpBuffer: 150,
+    invulnDuration: 2000, 
+    
+    colors: {
+        ogCoat: 0xa68a64,    // Tan coat
+        ogCoatDark: 0x826a4b,
+        ogPants: 0x3d3d3d,   // Dark gray pants
+        ogHair: 0xffffff,    // Pure white hair/mustache
+        ogSkin: 0xffdbac,    // Skin tone
+        ogCap: 0x5a634d,     // Olive cap
+        toy: 0xf1c40f,
+        hoarder: 0xe67e22,
+        buzzer: 0xe74c3c,
+        taxman: 0x95a5a6,
+        crateslinger: 0x9b59b6,
+        boss: 0x2c3e50,
+        ground: 0x27ae60,
+        bg1: 0x87ceeb,
+        bg2: 0x2980b9,
+        aura: 0xffffff
+    }
+};
+
+const LEVELS = [
+    { 
+        name: "Level 1", goal: 5, bg: CONFIG.colors.bg1, 
+        platforms: [{x: 300, y: 300, w: 200, h: 20}, {x: 600, y: 250, w: 150, h: 20}, {x: 900, y: 200, w: 100, h: 20}, {x: 1200, y: 280, w: 200, h: 20}], 
+        enemies: [{type: 'hoarder', x: 400, y: 200}, {type: 'hoarder', x: 800, y: 200}, {type: 'buzzer', x: 1000, y: 100}, {type: 'taxman', x: 1300, y: 320}], 
+        toys: 10, length: 2000 
+    },
+    { 
+        name: "Level 2", goal: 10, bg: 0xbdc3c7, 
+        platforms: [{x: 250, y: 280, w: 400, h: 40}, {x: 650, y: 220, w: 250, h: 20}, {x: 1050, y: 260, w: 350, h: 20}, {x: 1450, y: 180, w: 250, h: 20}, {x: 1850, y: 240, w: 300, h: 20}], 
+        enemies: [{type: 'taxman', x: 500, y: 320}, {type: 'crateslinger', x: 750, y: 170}, {type: 'buzzer', x: 1200, y: 150}, {type: 'taxman', x: 1850, y: 320}], 
+        toys: 15, length: 2500 
+    },
+    { 
+        name: "Level 3", goal: 15, bg: 0x34495e, 
+        platforms: [{x: 350, y: 280, w: 200, h: 20}, {x: 650, y: 210, w: 180, h: 20}, {x: 950, y: 260, w: 250, h: 20}, {x: 1300, y: 180, w: 300, h: 20}, {x: 1650, y: 240, w: 200, h: 20}, {x: 1950, y: 140, w: 220, h: 20}, {x: 2250, y: 220, w: 280, h: 20}, {x: 2650, y: 280, w: 200, h: 20}], 
+        enemies: [{type: 'buzzer', x: 650, y: 100}, {type: 'crateslinger', x: 1300, y: 130}, {type: 'hoarder', x: 1650, y: 180}, {type: 'buzzer', x: 2000, y: 60}, {type: 'taxman', x: 2300, y: 320}, {type: 'crateslinger', x: 2750, y: 220}], 
+        toys: 20, length: 3000 
+    },
+    { 
+        name: "Level 4", goal: 20, bg: 0x7f8c8d, 
+        platforms: [{x: 300, y: 280, w: 250, h: 20}, {x: 650, y: 210, w: 200, h: 20}, {x: 950, y: 140, w: 300, h: 20}, {x: 1350, y: 240, w: 400, h: 20}, {x: 1800, y: 180, w: 150, h: 20}, {x: 2100, y: 260, w: 300, h: 20}, {x: 2450, y: 120, w: 200, h: 20}, {x: 2700, y: 210, w: 180, h: 20}, {x: 2950, y: 150, w: 250, h: 20}, {x: 3200, y: 240, w: 200, h: 20}], 
+        enemies: [{type: 'crateslinger', x: 300, y: 230}, {type: 'hoarder', x: 650, y: 160}, {type: 'buzzer', x: 950, y: 60}, {type: 'taxman', x: 1100, y: 320}, {type: 'crateslinger', x: 1350, y: 190}, {type: 'buzzer', x: 1800, y: 100}, {type: 'hoarder', x: 2100, y: 210}, {type: 'taxman', x: 2400, y: 320}, {type: 'crateslinger', x: 2450, y: 70}, {type: 'buzzer', x: 2950, y: 70}, {type: 'hoarder', x: 3200, y: 190}], 
+        toys: 25, length: 3500 
+    },
+    { 
+        name: "Level 5", goal: 25, bg: 0x1a252f, 
+        platforms: [
+            {x: 120, y: 290, w: 220, h: 20},
+            {x: 480, y: 250, w: 200, h: 20},
+            {x: 820, y: 180, w: 180, h: 20},
+            {x: 1150, y: 270, w: 240, h: 20},
+            {x: 1520, y: 200, w: 200, h: 20},
+            {x: 1880, y: 140, w: 160, h: 20},
+            {x: 2180, y: 260, w: 220, h: 20},
+            {x: 2380, y: 220, w: 180, h: 20},
+            {x: 2580, y: 180, w: 180, h: 20},
+            {x: 2780, y: 140, w: 180, h: 20},
+            {x: 2980, y: 100, w: 180, h: 20},
+            {x: 2830, y: 60, w: 420, h: 20}
+        ], 
+        enemies: [{type: 'taxman', x: 500, y: 320}, {type: 'buzzer', x: 850, y: 80}, {type: 'crateslinger', x: 1180, y: 230}, {type: 'taxman', x: 1550, y: 320}, {type: 'buzzer', x: 1920, y: 60}], 
+        toys: 30, length: 3400, isBoss: true 
+    }
+];
+
+class BootScene extends Phaser.Scene {
+    constructor() { super('BootScene'); }
+    preload() {
+        // OG walking east – 6 PNG frames (og_walk_0.png … og_walk_5.png in public/game/sprites/), else GIF then procedural
+        for (let i = 0; i < 6; i++) this.load.image('og_walk_' + i, '/game/sprites/og_walk_' + i + '.png');
+        this.load.audio('title_music', '/game/audio/title_music.mp3');
+        this.load.audio('level1_music', '/game/audio/level1_music.mp3');
+        this.load.audio('level2_music', '/game/audio/level2_music.mp3');
+        this.load.audio('level3_music', '/game/audio/level3_music.mp3');
+        this.load.audio('level4_music', '/game/audio/level4_music.mp3');
+        this.load.audio('level5_music', '/game/audio/level5_music.mp3');
+        this.load.image('title_background', '/game/title_background.png');
+        this.load.image('game_over_background', '/game/game_over_background.png');
+        this.load.image('ground_level1', '/game/ground_level1.png');
+        this.load.image('ground_level2', '/game/ground_level2.png');
+        this.load.image('ground_level3', '/game/ground_level3.png');
+        this.load.image('ground_level4', '/game/ground_level4.png');
+        this.load.image('ground_level5', '/game/ground_level5.png');
+        this.load.image('level1_background', '/game/level1_background.png');
+        this.load.image('level2_background', '/game/level2_background.png');
+        this.load.image('level3_background', '/game/level3_background.png');
+        this.load.image('level4_background', '/game/level4_background.png');
+        this.load.image('level5_background', '/game/level5_background.png');
+        this.load.image('gift', '/game/gift.png');
+        this.load.image('exit_level1', '/game/exit_level1.png');
+        this.load.image('exit_level2', '/game/exit_level2.png');
+        this.load.image('crateslinger_sprite', '/game/sprites/crateslinger.png');
+        this.load.image('crateslinger_east', '/game/sprites/crateslinger_east.png');
+        for (let i = 0; i < 5; i++) this.load.image('boss_' + i, '/game/sprites/boss_' + i + '.png');
+        this.load.image('greed_drone', '/game/sprites/greed_drone.png');
+        for (let i = 0; i < 6; i++) this.load.image('hoarder_east_' + i, '/game/sprites/hoarder_east_' + i + '.png');
+        for (let i = 0; i < 6; i++) this.load.image('hoarder_west_' + i, '/game/sprites/hoarder_west_' + i + '.png');
+        this.load.image('hoarder_south', '/game/sprites/hoarder_south.png');
+        this.load.image('taxman_sprite', '/game/sprites/taxman.png');
+        for (let i = 0; i < 8; i++) this.load.image('taxman_east_' + i, '/game/sprites/taxman_east_' + i + '.png');
+
+        const createRect = (name, w, h, color) => {
+            let graphics = this.make.graphics({x: 0, y: 0, add: false});
+            graphics.fillStyle(color, 1);
+            graphics.fillRect(0, 0, w, h);
+            graphics.fillStyle(0x000000, 0.2);
+            graphics.fillRect(0, h-4, w, 4);
+            graphics.generateTexture(name, w, h);
+        };
+
+        const drawOG = () => {
+            const w = 32, h = 48;
+            let g = this.make.graphics({x: 0, y: 0, add: false});
+            
+            g.fillStyle(CONFIG.colors.ogPants, 1);
+            g.fillRect(10, 32, 12, 16);
+            g.fillStyle(CONFIG.colors.ogCoat, 1);
+            g.fillRect(6, 18, 20, 18);
+            g.fillStyle(CONFIG.colors.ogCoatDark, 1);
+            g.fillRect(6, 18, 3, 18);
+            g.fillStyle(CONFIG.colors.ogSkin, 1);
+            g.fillRect(10, 6, 14, 14);
+            g.fillStyle(CONFIG.colors.ogHair, 1);
+            g.fillRect(8, 8, 4, 12);
+            g.fillRect(10, 16, 14, 4);
+            g.fillStyle(CONFIG.colors.ogCap, 1);
+            g.fillRect(8, 0, 18, 8);
+            g.fillRect(18, 4, 10, 4);
+            g.fillStyle(0x000000, 1);
+            g.fillRect(20, 10, 2, 2);
+            g.generateTexture('player_og', w, h);
+        };
+
+        drawOG(); // Fallback if image not found
+        createRect('toy', 16, 16, CONFIG.colors.toy);
+        createRect('ground', 64, 64, CONFIG.colors.ground);
+        createRect('enemy_hoarder', 32, 48, CONFIG.colors.hoarder);
+        createRect('enemy_buzzer', 24, 24, CONFIG.colors.buzzer);
+        createRect('enemy_taxman', 40, 60, CONFIG.colors.taxman);
+        createRect('enemy_crateslinger', 32, 48, CONFIG.colors.crateslinger);
+        createRect('projectile', 8, 8, 0xffffff);
+        createRect('enemy_projectile', 8, 8, 0xff6600);
+        createRect('boss', 64, 80, CONFIG.colors.boss); // Smaller boss as requested
+        createRect('dropoff', 100, 100, 0xecf0f1);
+    }
+    create() {
+        const scene = this;
+        let menuStarted = false;
+        const startMenu = () => { if (menuStarted) return; menuStarted = true; scene.scene.start('MenuScene'); };
+        function loadTaxmanDirGif(scene, gifPath, sheetKey, animKey) {
+            const url = (window.location.origin || '') + '/game/sprites/' + gifPath;
+            fetch(url, { method: 'GET' }).then(r => { if (!r.ok) return; return r.blob(); }).then(blob => {
+                if (!blob) return;
+                const objUrl = URL.createObjectURL(blob);
+                const img = new Image();
+                img.onerror = () => URL.revokeObjectURL(objUrl);
+                const numFrames = 6;
+                img.onload = function() {
+                    const w = img.width, h = img.height;
+                    const captures = [];
+                    function doCap(i) {
+                        const c = document.createElement('canvas');
+                        c.width = w; c.height = h;
+                        c.getContext('2d').drawImage(img, 0, 0);
+                        captures.push(c);
+                        if (captures.length < numFrames) scene.time.delayedCall(150, () => doCap(i + 1));
+                        else {
+                            URL.revokeObjectURL(objUrl);
+                            const strip = document.createElement('canvas');
+                            strip.width = w * numFrames; strip.height = h;
+                            const ctx = strip.getContext('2d');
+                            captures.forEach((can, idx) => { ctx.drawImage(can, idx * w, 0); });
+                            scene.textures.addCanvas(sheetKey, strip);
+                            const tex = scene.textures.get(sheetKey);
+                            for (let j = 0; j < numFrames; j++) tex.add(j, 0, j * w, 0, w, h);
+                            tex.refresh();
+                            scene.anims.create({ key: animKey, frames: scene.anims.generateFrameNumbers(sheetKey, { start: 0, end: numFrames - 1 }), repeat: -1, frameRate: 8 });
+                        }
+                    }
+                    scene.time.delayedCall(80, () => doCap(0));
+                };
+                img.src = objUrl;
+            }).catch(() => {});
+        }
+        const tryTaxmanThenStart = () => {
+            if (!scene.textures.exists('taxman_east_0')) loadTaxmanDirGif(scene, 'taxman_east.gif', 'taxman_east_sheet', 'taxman_east_idle');
+            if (scene.textures.exists('taxman_east_0')) {
+                const eastFrames = [];
+                for (let j = 0; j < 8; j++) eastFrames.push({ key: 'taxman_east_' + j });
+                scene.anims.create({ key: 'taxman_east_idle', frames: eastFrames, repeat: -1, frameRate: 8 });
+            }
+            if (scene.textures.exists('taxman_0')) {
+                const frames = [];
+                for (let j = 0; j < 6; j++) frames.push({ key: 'taxman_' + j });
+                scene.anims.create({ key: 'taxman_idle', frames: frames, repeat: -1, frameRate: 8 });
+                startMenu();
+                return;
+            }
+            const taxmanGifUrl = (window.location.origin || '') + '/game/sprites/taxman.gif';
+            fetch(taxmanGifUrl, { method: 'GET' })
+                .then(r => { if (!r.ok) throw new Error('taxman.gif not found'); return r.blob(); })
+                .then(blob => {
+                    const url = URL.createObjectURL(blob);
+                    const img = new Image();
+                    img.onerror = () => { URL.revokeObjectURL(url); startMenu(); };
+                    const numFrames = 6;
+                    img.onload = function() {
+                        const w = img.width;
+                        const h = img.height;
+                        const captures = [];
+                        function doCapture(i) {
+                            const c = document.createElement('canvas');
+                            c.width = w;
+                            c.height = h;
+                            c.getContext('2d').drawImage(img, 0, 0);
+                            captures.push(c);
+                            if (captures.length < numFrames) {
+                                scene.time.delayedCall(150, () => doCapture(i + 1));
+                            } else {
+                                URL.revokeObjectURL(url);
+                                const strip = document.createElement('canvas');
+                                strip.width = w * numFrames;
+                                strip.height = h;
+                                const ctx = strip.getContext('2d');
+                                captures.forEach((can, idx) => { ctx.drawImage(can, idx * w, 0); });
+                                scene.textures.addCanvas('taxman_sheet', strip);
+                                const texture = scene.textures.get('taxman_sheet');
+                                for (let j = 0; j < numFrames; j++) texture.add(j, 0, j * w, 0, w, h);
+                                texture.refresh();
+                                scene.anims.create({
+                                    key: 'taxman_idle',
+                                    frames: scene.anims.generateFrameNumbers('taxman_sheet', { start: 0, end: numFrames - 1 }),
+                                    repeat: -1,
+                                    frameRate: 8
+                                });
+                                startMenu();
+                            }
+                        }
+                        scene.time.delayedCall(80, () => doCapture(0));
+                    };
+                    img.src = url;
+                    scene.time.delayedCall(5000, () => { if (!scene.textures.exists('taxman_sheet')) { URL.revokeObjectURL(url); startMenu(); } });
+                })
+                .catch(startMenu);
+        };
+        if (this.textures.exists('boss_0')) {
+            const bossFrames = [];
+            for (let j = 0; j < 5; j++) bossFrames.push({ key: 'boss_' + j });
+            this.anims.create({ key: 'boss_walk', frames: bossFrames, repeat: -1, frameRate: 8 });
+        }
+        if (this.textures.exists('hoarder_east_0')) {
+            const hoarderFrames = [];
+            for (let j = 0; j < 6; j++) hoarderFrames.push({ key: 'hoarder_east_' + j });
+            this.anims.create({ key: 'hoarder_east_walk', frames: hoarderFrames, repeat: -1, frameRate: 8 });
+        }
+        if (this.textures.exists('hoarder_west_0')) {
+            const hoarderWestFrames = [];
+            for (let j = 0; j < 6; j++) hoarderWestFrames.push({ key: 'hoarder_west_' + j });
+            this.anims.create({ key: 'hoarder_west_walk', frames: hoarderWestFrames, repeat: -1, frameRate: 8 });
+        }
+        if (this.textures.exists('og_walk_0')) {
+            const frames = [];
+            for (let j = 0; j < 6; j++) frames.push({ key: 'og_walk_' + j });
+            this.anims.create({ key: 'og_walk', frames: frames, repeat: -1, frameRate: 10 });
+            tryTaxmanThenStart();
+            return;
+        }
+        const gifUrl = '/game/sprites/16-bit_SNES_style_pixel_art_sprite_of_a_wholesome_walking_east.gif';
+        fetch(gifUrl, { method: 'HEAD' }).then(r => {
+            if (!r.ok) { tryTaxmanThenStart(); return; }
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onerror = tryTaxmanThenStart;
+            const numFrames = 6;
+            img.onload = function() {
+            const w = img.width;
+            const h = img.height;
+            const captures = [];
+            function doCapture(i) {
+                const c = document.createElement('canvas');
+                c.width = w;
+                c.height = h;
+                c.getContext('2d').drawImage(img, 0, 0);
+                captures.push(c);
+                if (captures.length < numFrames) {
+                    scene.time.delayedCall(120, () => doCapture(i + 1));
+                } else {
+                    const strip = document.createElement('canvas');
+                    strip.width = w * numFrames;
+                    strip.height = h;
+                    const ctx = strip.getContext('2d');
+                    captures.forEach((can, idx) => { ctx.drawImage(can, idx * w, 0); });
+                    scene.textures.addCanvas('player_walk_sheet', strip);
+                    const texture = scene.textures.get('player_walk_sheet');
+                    for (let j = 0; j < numFrames; j++) texture.add(j, 0, j * w, 0, w, h);
+                    texture.refresh();
+                    scene.anims.create({
+                        key: 'og_walk',
+                        frames: scene.anims.generateFrameNumbers('player_walk_sheet', { start: 0, end: numFrames - 1 }),
+                        repeat: -1,
+                        frameRate: 10
+                    });
+                    tryTaxmanThenStart();
+                }
+            }
+            scene.time.delayedCall(50, () => doCapture(0));
+            };
+            img.src = gifUrl;
+            this.time.delayedCall(2000, tryTaxmanThenStart);
+        }).catch(() => tryTaxmanThenStart());
+    }
+}
+
+class MenuScene extends Phaser.Scene {
+    constructor() { super('MenuScene'); }
+    create() {
+        const { width, height } = CONFIG;
+        if (this.cache.audio.exists('title_music')) this.sound.play('title_music', { loop: true });
+        const bg = this.add.image(width/2, height/2, 'title_background').setOrigin(0.5);
+        const scaleX = width / bg.width;
+        const scaleY = height / bg.height;
+        const scale = Math.max(scaleX, scaleY);
+        bg.setScale(scale).setScrollFactor(0).setDepth(0);
+        const menuCenterY = height / 2 - 20;
+        this.add.text(width/2, 45, 'Fall of General Greed', { fontSize: '36px', fill: '#bfff00', fontStyle: 'bold', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5).setDepth(1);
+        
+        let startBtn = this.add.rectangle(width/2, menuCenterY, 160, 40, 0x3498db).setInteractive().setDepth(1);
+        this.add.text(width/2, menuCenterY, 'START MISSION', { fontSize: '16px', fill: '#bfff00', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5).setDepth(1);
+        
+        startBtn.on('pointerdown', () => {
+            this.sound.stopByKey('title_music');
+            if (!this.scale.isFullscreen && this.sys.game.device.os.android) { this.scale.startFullscreen(); }
+            this.scene.start('GameScene', { levelIndex: 0 });
+        });
+
+        let helpBtn = this.add.rectangle(width/2, menuCenterY + 52, 160, 40, 0x2ecc71).setInteractive().setDepth(1);
+        this.add.text(width/2, menuCenterY + 52, 'HOW TO PLAY', { fontSize: '16px', fill: '#bfff00', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5).setDepth(1);
+        helpBtn.on('pointerdown', () => { this.showControls(); });
+        this.add.text(width/2, menuCenterY + 95, 'An OG Production', { fontSize: '14px', fill: '#bfff00', fontStyle: 'bold', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5).setDepth(1);
+
+        // DEBUG: LEVEL SELECT (commented out – uncomment to re-enable)
+        // this.add.text(width/2, height - 88, 'DEBUG: LEVEL SELECT', { fontSize: '11px', fill: '#bfff00', fontStyle: 'bold', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5).setDepth(1);
+        // const levelBtnWidth = 68; const levelBtnHeight = 24; const spacing = 8;
+        // const startX = (width - ((levelBtnWidth + spacing) * 5 - spacing)) / 2 + (levelBtnWidth / 2);
+        // LEVELS.forEach((level, i) => {
+        //     let lx = startX + (i * (levelBtnWidth + spacing));
+        //     let ly = height - 48;
+        //     let lbtn = this.add.rectangle(lx, ly, levelBtnWidth, levelBtnHeight, 0x2c3e50).setInteractive().setStrokeStyle(2, 0x3498db).setDepth(1);
+        //     this.add.text(lx, ly, `LVL ${i+1}`, { fontSize: '11px', fill: '#bfff00', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5).setDepth(1);
+        //     lbtn.on('pointerdown', () => { this.sound.stopByKey('title_music'); this.scene.start('GameScene', { levelIndex: i }); });
+        // });
+    }
+
+    showControls() {
+        const { width, height } = CONFIG;
+        const overlay = this.add.container(0, 0).setDepth(100);
+        const bg = this.add.rectangle(width/2, height/2, width, height, 0x000000, 0.95).setInteractive();
+        const frame = this.add.rectangle(width/2, height/2, 540, 280, 0x2c3e50).setStrokeStyle(4, 0x3498db);
+        
+        const title = this.add.text(width/2, 75, 'MISSION BRIEFING', { fontSize: '24px', fill: '#f1c40f', fontStyle: 'bold', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5);
+        
+        // Fixed word spacing and column alignment
+        const desktopText = [
+            "DESKTOP CONTROLS",
+            "----------------",
+            "• Move : A / D Keys",
+            "• Jump : SPACE / UP",
+            "• Toss : Z KEY",
+            "• Aura : E KEY"
+        ].join("\n");
+
+        const mobileText = [
+            "MOBILE CONTROLS",
+            "---------------",
+            "• D-Pad: Move Action",
+            "• J Btn: Jump Action",
+            "• T Btn: Toss Toy",
+            "• A Btn: Activate Aura"
+        ].join("\n");
+
+        const textStyle = { fontSize: '13px', fill: '#f1c40f', lineSpacing: 10, fontFamily: '"Press Start 2P", cursive' };
+        
+        overlay.add([
+            bg, frame, title, 
+            this.add.text(width/2 - 240, 110, desktopText, textStyle), 
+            this.add.text(width/2 + 25, 110, mobileText, textStyle)
+        ]);
+        
+        overlay.add(this.add.text(width/2, 260, "GOAL: Collect Gifts & Reach the Drop-Off!", { fontSize: '14px', fill: '#f1c40f', fontStyle: 'bold', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5));
+        overlay.add(this.add.text(width/2, 285, "Enemies: Hoarder, Greed drone, Taxman, Crateslinger", { fontSize: '9px', fill: '#aaa', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5));
+        overlay.add(this.add.text(width/2, 315, '[ TAP ANYWHERE TO RETURN ]', { fontSize: '11px', fill: '#666', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5));
+        
+        bg.on('pointerdown', () => { overlay.destroy(); });
+    }
+}
+
+class GameScene extends Phaser.Scene {
+    constructor() { super('GameScene'); }
+
+    init(data) {
+        this.levelIndex = data.levelIndex || 0; this.levelData = LEVELS[this.levelIndex];
+        this.toysCollected = 0; this.wholesome = 0; this.health = 3;
+        this.isInvulnerable = false; this.isAuraActive = false; this.gameOver = false;
+        this.paused = false;
+        this.lastGroundedTime = 0; this.jumpBufferTime = 0; this.canDoubleJump = false;
+        this.mobileLeft = false; this.mobileRight = false;
+        this.mobileJump = false; this.mobileToss = false; this.mobileAura = false;
+    }
+
+    create() {
+        const { width, height } = CONFIG;
+        this.sound.stopByKey('level1_music'); this.sound.stopByKey('level2_music'); this.sound.stopByKey('level3_music'); this.sound.stopByKey('level4_music'); this.sound.stopByKey('level5_music');
+        if (this.levelIndex === 0 && this.cache.audio.exists('level1_music')) this.sound.play('level1_music', { loop: true });
+        if (this.levelIndex === 1 && this.cache.audio.exists('level2_music')) this.sound.play('level2_music', { loop: true });
+        if (this.levelIndex === 2 && this.cache.audio.exists('level3_music')) this.sound.play('level3_music', { loop: true });
+        if (this.levelIndex === 3 && this.cache.audio.exists('level4_music')) this.sound.play('level4_music', { loop: true });
+        if (this.levelIndex === 4 && this.cache.audio.exists('level5_music')) this.sound.play('level5_music', { loop: true });
+        const worldTop = -280;
+        const worldHeight = height - worldTop;
+        this.physics.world.setBounds(0, worldTop, this.levelData.length, worldHeight);
+        this.cameras.main.setBounds(0, worldTop, this.levelData.length, worldHeight);
+        this.cameras.main.setBackgroundColor(this.levelData.bg);
+
+        if (this.levelIndex === 0 && this.textures.exists('level1_background')) {
+            const bgOffsetY = worldHeight * 0.35;
+            const level1Bg = this.add.tileSprite(this.levelData.length / 2, height + bgOffsetY, this.levelData.length, worldHeight, 'level1_background').setOrigin(0.5, 1).setDepth(-1);
+            level1Bg.setScrollFactor(1);
+        }
+        if (this.levelIndex === 1 && this.textures.exists('level2_background')) {
+            const bgOffsetY = worldHeight * 0.35;
+            const level2Bg = this.add.tileSprite(this.levelData.length / 2, height + bgOffsetY, this.levelData.length, worldHeight, 'level2_background').setOrigin(0.5, 1).setDepth(-1);
+            level2Bg.setScrollFactor(1);
+        }
+        if (this.levelIndex === 2 && this.textures.exists('level3_background')) {
+            const bgOffsetY = worldHeight * 0.35;
+            const level3Bg = this.add.tileSprite(this.levelData.length / 2, height + bgOffsetY, this.levelData.length, worldHeight, 'level3_background').setOrigin(0.5, 1).setDepth(-1);
+            level3Bg.setScrollFactor(1);
+        }
+        if (this.levelIndex === 3 && this.textures.exists('level4_background')) {
+            const bgOffsetY = worldHeight * 0.35;
+            const level4Bg = this.add.tileSprite(this.levelData.length / 2, height + bgOffsetY, this.levelData.length, worldHeight, 'level4_background').setOrigin(0.5, 1).setDepth(-1);
+            level4Bg.setScrollFactor(1);
+        }
+        if (this.levelIndex === 4 && this.textures.exists('level5_background')) {
+            const bgOffsetY = worldHeight * 0.35;
+            const level5Bg = this.add.tileSprite(this.levelData.length / 2, height + bgOffsetY, this.levelData.length, worldHeight, 'level5_background').setOrigin(0.5, 1).setDepth(-1);
+            level5Bg.setScrollFactor(1);
+        }
+
+        // Physics Floor Generation (Robust for gift collection)
+        this.platforms = this.physics.add.staticGroup();
+        const useLevel1Ground = this.levelIndex === 0 && this.textures.exists('ground_level1');
+        const useLevel2Ground = this.levelIndex === 1 && this.textures.exists('ground_level2');
+        const useLevel3Ground = this.levelIndex === 2 && this.textures.exists('ground_level3');
+        const useLevel4Ground = this.levelIndex === 3 && this.textures.exists('ground_level4');
+        const useLevel5Ground = this.levelIndex === 4 && this.textures.exists('ground_level5');
+        const groundTex = useLevel1Ground ? 'ground_level1' : (useLevel2Ground ? 'ground_level2' : (useLevel3Ground ? 'ground_level3' : (useLevel4Ground ? 'ground_level4' : (useLevel5Ground ? 'ground_level5' : 'ground'))));
+        const groundFrame = useLevel1Ground ? this.textures.getFrame('ground_level1', 0) : (useLevel2Ground ? this.textures.getFrame('ground_level2', 0) : (useLevel3Ground ? this.textures.getFrame('ground_level3', 0) : (useLevel4Ground ? this.textures.getFrame('ground_level4', 0) : (useLevel5Ground ? this.textures.getFrame('ground_level5', 0) : null))));
+        const groundScaleX = groundFrame ? 64 / groundFrame.width : 1;
+        for (let x = 0; x < this.levelData.length; x += 64) {
+            let g = this.platforms.create(x + 32, height - 16, groundTex);
+            g.setOrigin(0.5, 0).setScale(groundScaleX, 4.0).refreshBody();
+        }
+
+        // One-way Platform Logic
+        this.levelData.platforms.forEach(p => {
+            let plat = this.add.tileSprite(p.x, p.y, p.w, p.h, groundTex).setOrigin(0.5, 0);
+            this.physics.add.existing(plat, true);
+            plat.body.checkCollision.down = false; plat.body.checkCollision.left = false; plat.body.checkCollision.right = false;
+            plat.body.setSize(p.w, p.h + 20); plat.body.setOffset(0, 0);
+            this.platforms.add(plat);
+        });
+
+        // Initialize OG – use PNG walk frames, GIF-capture sheet, or static
+        const groundY = height - 16;
+        const hasWalkAnim = this.anims.exists('og_walk');
+        const usePngFrames = this.textures.exists('og_walk_0');
+        const playerKey = hasWalkAnim ? (usePngFrames ? 'og_walk_0' : 'player_walk_sheet') : (this.textures.exists('player_og_img') ? 'player_og_img' : 'player_og');
+        this.player = this.physics.add.sprite(100, groundY, playerKey, hasWalkAnim && !usePngFrames ? 0 : undefined);
+        this.player.setCollideWorldBounds(true);
+        this.player.setDragX(CONFIG.drag);
+        this.player.setMaxVelocity(CONFIG.maxSpeed, CONFIG.maxFallSpeed);
+        if (playerKey === 'og_walk_0' || playerKey === 'player_walk_sheet' || playerKey === 'player_og_img') {
+            this.player.setOrigin(0.5, 1);
+            const frame = this.textures.getFrame(playerKey, 0);
+            const tw = frame.width;
+            const th = frame.height;
+            const targetH = 112;
+            const scale = targetH / th;
+            const targetW = Math.round(tw * scale);
+            this.player.setDisplaySize(targetW, targetH);
+            const bodyW = 24;
+            const bodyH = targetH - 2;
+            this.player.body.setSize(bodyW, bodyH);
+            this.player.body.setOffset((targetW - bodyW) / 2, 8);
+        } else {
+            this.player.setOrigin(0.5, 1);
+            this.player.body.setSize(22, 42);
+            this.player.body.setOffset(5, 4);
+        }
+        
+        this.physics.add.collider(this.player, this.platforms);
+        
+        this.auraCircle = this.add.circle(0, 0, 65, 0xffffff, 0.2).setVisible(false);
+        this.toys = this.physics.add.group({ bounceY: 0.4 });
+        this.enemies = this.physics.add.group();
+        this.projectiles = this.physics.add.group();
+        this.enemyProjectiles = this.physics.add.group();
+
+        // Spawn Gifts (Limited per level as requested; avoid spawning near taxmen)
+        const toyLimit = this.levelData.isBoss ? 2800 : this.levelData.length - 300;
+        const taxmanX = this.levelData.enemies.filter(e => e.type === 'taxman').map(e => e.x);
+        const minDistFromTaxman = 180;
+        const isTooNearTaxman = (x) => taxmanX.some(tx => Math.abs(x - tx) < minDistFromTaxman);
+        for (let i = 0; i < this.levelData.toys; i++) {
+            let x = Phaser.Math.Between(200, toyLimit);
+            let attempts = 0;
+            while (isTooNearTaxman(x) && attempts < 50) {
+                x = Phaser.Math.Between(200, toyLimit);
+                attempts++;
+            }
+            this.spawnToy(x, Phaser.Math.Between(50, height - 120));
+        }
+
+        this.levelData.enemies.forEach(e => {
+            let tex = (e.type === 'buzzer' && this.textures.exists('greed_drone')) ? 'greed_drone' : ('enemy_' + e.type);
+            if (e.type === 'crateslinger') {
+                if (this.textures.exists('crateslinger_east')) tex = 'crateslinger_east';
+                else if (this.textures.exists('crateslinger_sprite')) tex = 'crateslinger_sprite';
+            }
+            if (e.type === 'hoarder') {
+                if (this.textures.exists('hoarder_east_0')) tex = 'hoarder_east_0';
+                else if (this.textures.exists('hoarder_sprite')) tex = 'hoarder_sprite';
+            }
+            if (e.type === 'taxman') {
+                if (this.textures.exists('taxman_east_0')) tex = 'taxman_east_0';
+                else if (this.textures.exists('taxman_east_sheet')) tex = 'taxman_east_sheet';
+                else if (this.textures.exists('taxman_south')) tex = 'taxman_south';
+                else if (this.textures.exists('taxman_sheet')) tex = 'taxman_sheet';
+                else if (this.textures.exists('taxman_sprite')) tex = 'taxman_sprite';
+                else tex = 'enemy_taxman';
+            }
+            let en = this.enemies.create(e.x, groundY, tex);
+            en.setOrigin(0.5, 1);
+            en.type = e.type;
+            if (e.type === 'taxman') {
+                en.setImmovable(true);
+                en.body.setAllowGravity(false);
+                en.setDisplaySize(72, 100);
+                const tw = 72, th = 100, bw = 28, bh = 56;
+                en.body.setSize(bw, bh);
+                en.body.setOffset((tw - bw) / 2, th - bh - 2);
+                if (this.anims.exists('taxman_east_idle')) en.anims.play('taxman_east_idle', true);
+                else if (this.anims.exists('taxman_idle')) en.anims.play('taxman_idle', true);
+            }
+            if (e.type === 'buzzer') { en.body.setAllowGravity(false); en.setDisplaySize(48, 48); }
+            if (e.type === 'crateslinger' && (this.textures.exists('crateslinger_east') || this.textures.exists('crateslinger_sprite'))) {
+                const cw = 75, ch = 112;
+                const bw = 40, bh = 110;
+                en.setDisplaySize(cw, ch);
+                en.body.setSize(bw, bh);
+                en.body.setOffset((cw - bw) / 2, ch - bh - 2);
+            }
+            if (e.type === 'hoarder') {
+                const hw = 75, hh = 112;
+                if (this.textures.exists('hoarder_east_0')) { en.setDisplaySize(hw, hh); if (this.anims.exists('hoarder_east_walk')) en.anims.play('hoarder_east_walk', true); }
+                else if (this.textures.exists('hoarder_sprite')) en.setDisplaySize(hw, hh);
+                if (this.textures.exists('hoarder_east_0') || this.textures.exists('hoarder_sprite')) {
+                    const bw = 40, bh = 110;
+                    en.body.setSize(bw, bh);
+                    en.body.setOffset(0, -bh / 2);
+                }
+            }
+        });
+
+        if (this.levelData.isBoss) this.initBoss();
+
+        const dropoffTex = this.textures.exists('exit_level2') ? 'exit_level2' : (this.levelIndex === 0 && this.textures.exists('exit_level1')) ? 'exit_level1' : 'dropoff';
+        const dropY = (dropoffTex === 'exit_level1' || dropoffTex === 'exit_level2') ? height - 16 : height - 80;
+        this.dropOff = this.physics.add.staticSprite(this.levelData.length - 100, dropY, dropoffTex);
+        this.exitZone = null;
+        if (dropoffTex === 'exit_level1') {
+            this.dropOff.setOrigin(0.5, 1);
+            this.dropOff.setDisplaySize(200, 160);
+            this.dropOff.body.setSize(1, 1);
+            this.dropOff.body.setOffset(999, 999);
+            this.exitZone = this.physics.add.staticSprite(this.levelData.length - 100, height - 80, 'dropoff');
+            this.exitZone.setVisible(false);
+            this.exitZone.setSize(80, 80);
+        }
+        if (dropoffTex === 'exit_level2') {
+            this.dropOff.setOrigin(0.5, 1);
+            this.dropOff.setDisplaySize(200, 120);
+            this.dropOff.body.setSize(1, 1);
+            this.dropOff.body.setOffset(999, 999);
+            this.exitZone = this.physics.add.staticSprite(this.levelData.length - 100, height - 80, 'dropoff');
+            this.exitZone.setVisible(false);
+            this.exitZone.setSize(80, 80);
+        }
+        this.physics.add.collider(this.toys, this.platforms);
+        this.physics.add.collider(this.enemies, this.platforms);
+        this.physics.add.overlap(this.player, this.toys, this.collectToy, null, this);
+        this.physics.add.overlap(this.player, this.enemies, this.hitEnemy, null, this);
+        this.physics.add.overlap(this.player, this.enemyProjectiles, (p, proj) => { if (this.isInvulnerable || this.isAuraActive) return; proj.destroy(); this.takeDamage(); }, null, this);
+        this.physics.add.overlap(this.projectiles, this.enemies, this.damageEnemy, null, this);
+        if (this.exitZone) {
+            this.physics.add.overlap(this.player, this.exitZone, this.checkWin, null, this);
+        } else {
+            this.physics.add.overlap(this.player, this.dropOff, this.checkWin, null, this);
+        }
+
+        this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
+        this.cursors = this.input.keyboard.createCursorKeys();
+        this.keys = this.input.keyboard.addKeys({ a: 'A', d: 'D', w: 'W', s: 'S', toss: 'Z', aura: 'E' });
+
+        const w = width, h = height;
+        const font = '"Press Start 2P", cursive';
+        this.pauseOverlay = this.add.container(0, 0).setVisible(false).setDepth(1000);
+        const pauseBg = this.add.rectangle(0, 0, w, h, 0x000000, 0.75).setOrigin(0.5, 0.5).setInteractive();
+        this.pauseMenuBox = this.add.container(0, 0);
+        const pauseTitle = this.add.text(0, -80, 'PAUSED', { fontSize: '28px', fill: '#bfff00', fontStyle: 'bold', fontFamily: font }).setOrigin(0.5);
+        const resumeBtn = this.add.rectangle(0, -25, 200, 44, 0x27ae60).setOrigin(0.5, 0.5).setInteractive();
+        const resumeText = this.add.text(0, -25, 'RESUME', { fontSize: '14px', fill: '#000', fontFamily: font }).setOrigin(0.5);
+        const controlsBtn = this.add.rectangle(0, 30, 200, 44, 0x3498db).setOrigin(0.5, 0.5).setInteractive();
+        const controlsText = this.add.text(0, 30, 'CONTROLS', { fontSize: '12px', fill: '#000', fontFamily: font }).setOrigin(0.5);
+        const quitBtn = this.add.rectangle(0, 85, 200, 44, 0xc0392b).setOrigin(0.5, 0.5).setInteractive();
+        const quitText = this.add.text(0, 85, 'QUIT TO MENU', { fontSize: '11px', fill: '#000', fontFamily: font }).setOrigin(0.5);
+        resumeBtn.on('pointerdown', () => this.togglePause());
+        quitBtn.on('pointerdown', () => { this.sound.stopByKey('level1_music'); this.sound.stopByKey('level2_music'); this.sound.stopByKey('level3_music'); this.sound.stopByKey('level4_music'); this.sound.stopByKey('level5_music'); this.togglePause(); this.scene.stop('UIScene'); this.scene.start('MenuScene'); });
+        const desktopCtrl = "DESKTOP:\nA/D Move\nSPACE Jump\nZ Toss\nE Aura";
+        const mobileCtrl = "MOBILE:\nD-Pad Move\nJ Jump\nT Toss\nA Aura";
+        const textStyle = { fontSize: '10px', fill: '#f1c40f', lineSpacing: 6, fontFamily: font };
+        this.pauseControlsBox = this.add.container(0, 0).setVisible(false);
+        const ctrlTitle = this.add.text(0, -95, 'CONTROLS', { fontSize: '18px', fill: '#bfff00', fontStyle: 'bold', fontFamily: font }).setOrigin(0.5);
+        const ctrlDesktop = this.add.text(-140, -35, desktopCtrl, textStyle);
+        const ctrlMobile = this.add.text(40, -35, mobileCtrl, textStyle);
+        const ctrlGoal = this.add.text(0, 55, "GOAL: Collect Gifts & Reach Drop-Off!", { fontSize: '9px', fill: '#f1c40f', fontFamily: font }).setOrigin(0.5);
+        const ctrlEnemies = this.add.text(0, 78, "Enemies: Hoarder, Greed drone, Taxman, Crateslinger", { fontSize: '7px', fill: '#aaa', fontFamily: font }).setOrigin(0.5);
+        const backBtn = this.add.rectangle(0, 120, 160, 36, 0x7f8c8d).setOrigin(0.5, 0.5).setInteractive();
+        const backText = this.add.text(0, 120, 'BACK', { fontSize: '12px', fill: '#000', fontFamily: font }).setOrigin(0.5);
+        controlsBtn.on('pointerdown', () => { this.pauseMenuBox.setVisible(false); this.pauseControlsBox.setVisible(true); });
+        backBtn.on('pointerdown', () => { this.pauseControlsBox.setVisible(false); this.pauseMenuBox.setVisible(true); });
+        this.pauseMenuBox.add([pauseTitle, resumeBtn, resumeText, controlsBtn, controlsText, quitBtn, quitText]);
+        this.pauseControlsBox.add([ctrlTitle, ctrlDesktop, ctrlMobile, ctrlGoal, ctrlEnemies, backBtn, backText]);
+        this.pauseOverlay.add([pauseBg, this.pauseMenuBox, this.pauseControlsBox]);
+
+        this.input.keyboard.on('keydown-ESC', () => { if (!this.gameOver) this.togglePause(); });
+
+        this.scene.launch('UIScene', { parent: this, goal: this.levelData.goal, levelName: this.levelData.name, canToss: true });
+    }
+
+    togglePause() {
+        this.paused = !this.paused;
+        this.pauseOverlay.setVisible(this.paused);
+        if (this.paused) {
+            this.physics.world.pause();
+            const { width, height } = CONFIG;
+            this.pauseOverlay.setPosition(this.cameras.main.scrollX + width/2, this.cameras.main.scrollY + height/2);
+            this.pauseMenuBox.setVisible(true);
+            this.pauseControlsBox.setVisible(false);
+        } else {
+            this.physics.world.resume();
+        }
+    }
+
+    spawnToy(x, y) {
+        const tex = this.textures.exists('gift') ? 'gift' : 'toy';
+        const t = this.toys.create(x, y, tex);
+        if (tex === 'gift') t.setDisplaySize(44, 44);
+        t.setBounceY(Phaser.Math.FloatBetween(0.3, 0.5));
+        t.setCollideWorldBounds(true);
+        t.body.setGravityY(200); 
+        return t;
+    }
+
+    initBoss() {
+        const { height } = CONFIG;
+        const groundY = height - 16;
+        const platforms = this.levelData.platforms;
+        const lastPlat = platforms[platforms.length - 1];
+        const arenaY = lastPlat.y + lastPlat.h;
+        const useBossSprites = this.textures.exists('boss_0');
+        const bossKey = useBossSprites ? 'boss_0' : 'boss';
+        this.boss = this.physics.add.sprite(this.levelData.length - 400, arenaY, bossKey);
+        this.boss.setOrigin(0.5, 1);
+        if (useBossSprites) {
+            const f = this.textures.getFrame('boss_0', 0);
+            const w = f ? f.width : 64;
+            const h = f ? f.height : 80;
+            const playerH = 112;
+            const bossH = playerH * 2;
+            this.boss.setDisplaySize(Math.round(bossH * (w / h)), bossH);
+            if (this.anims.exists('boss_walk')) this.boss.anims.play('boss_walk', true);
+        }
+        const dw = this.boss.displayWidth; const dh = this.boss.displayHeight;
+        const bw = 48; const bh = Math.min(120, dh * 0.55);
+        this.boss.body.setSize(bw, bh);
+        this.boss.body.setOffset((dw - bw) / 2, dh - bh);
+        this.boss.setImmovable(true).body.setAllowGravity(false);
+        this.boss.hp = 16; this.boss.maxHp = 16;
+        this.boss.nextAction = this.time.now + 2000;
+        this.boss.isVulnerable = false;
+        this.boss.phase = 1; this.boss.baseY = arenaY;
+        const arenaLeft = lastPlat.x - lastPlat.w / 2;
+        const arenaRight = lastPlat.x + lastPlat.w / 2;
+        const bossMargin = 80;
+        this.boss.movementRange = { min: arenaLeft + bossMargin, max: arenaRight - bossMargin };
+        this.boss.targetX = Phaser.Math.Clamp(this.boss.x, this.boss.movementRange.min, this.boss.movementRange.max);
+        this.boss.isMoving = false;
+        this.physics.add.overlap(this.projectiles, this.boss, (proj, boss) => { if (this.boss.isVulnerable) { this.damageBoss(); } proj.destroy(); }, null, this);
+        this.physics.add.overlap(this.player, this.boss, (player, boss) => {
+            if (player.body.velocity.y > 0 && player.y < boss.y - 20 && this.boss.isVulnerable) {
+                this.damageBoss(); player.setVelocityY(-300); 
+            } else { this.hitEnemy(player, { type: 'boss', x: boss.x, y: boss.y }); }
+        }, null, this);
+    }
+
+    damageBoss() {
+        this.boss.hp--; this.boss.setTint(0xff0000); 
+        this.time.delayedCall(100, () => { if(this.boss && this.boss.active) this.boss.clearTint(); });
+        this.tweens.add({ targets: this.boss, y: this.boss.y - 20, duration: 100, yoyo: true });
+        if (this.boss.hp <= this.boss.maxHp / 2 && this.boss.phase === 1) { this.boss.phase = 2; this.events.emit('updateUI', { msg: "CAPTAIN GREED IS FURIOUS!" }); }
+        if (this.boss.hp <= 0) { this.boss.destroy(); this.events.emit('updateUI', { msg: "CAPTAIN GREED DEFEATED!" }); }
+    }
+
+    update(time, delta) {
+        if (this.gameOver || this.paused) return;
+        const moveLeft = this.cursors.left.isDown || this.keys.a.isDown || this.mobileLeft;
+        const moveRight = this.cursors.right.isDown || this.keys.d.isDown || this.mobileRight;
+        const jumpHeld = this.cursors.up.isDown || this.cursors.space.isDown || this.mobileJump;
+        const jumpJustDown = Phaser.Input.Keyboard.JustDown(this.cursors.up) || Phaser.Input.Keyboard.JustDown(this.cursors.space) || this.mobileJumpDown;
+        this.mobileJumpDown = false;
+        const isGrounded = this.player.body.touching.down;
+        if (isGrounded) { this.lastGroundedTime = time; this.canDoubleJump = true; }
+        
+        let currentAccel = isGrounded ? CONFIG.accel : CONFIG.accel * CONFIG.airControl;
+        if (moveLeft) { 
+            if (this.player.body.velocity.x > 10) this.player.setAccelerationX(-CONFIG.turnAccel); 
+            else this.player.setAccelerationX(-currentAccel); 
+            this.player.setFlipX(true); 
+        } else if (moveRight) { 
+            if (this.player.body.velocity.x < -10) this.player.setAccelerationX(CONFIG.turnAccel); 
+            else this.player.setAccelerationX(currentAccel); 
+            this.player.setFlipX(false); 
+        } else {
+            this.player.setAccelerationX(0);
+        }
+        if (this.anims.exists('og_walk')) {
+            if (Math.abs(this.player.body.velocity.x) > 5) this.player.anims.play('og_walk', true);
+            else { this.player.anims.stop(); if (this.textures.exists('player_walk_sheet')) this.player.setFrame(0); else if (this.textures.exists('og_walk_0')) this.player.setTexture('og_walk_0'); }
+        }
+
+        if (jumpJustDown) this.jumpBufferTime = time;
+        if (this.player.body.velocity.y > 0) this.player.body.setGravityY(CONFIG.baseGravity * (CONFIG.fallMultiplier - 1));
+        else if (this.player.body.velocity.y < 0 && !jumpHeld) this.player.body.setGravityY(CONFIG.baseGravity * (CONFIG.lowJumpMultiplier - 1));
+        else this.player.body.setGravityY(0);
+
+        const canCoyoteJump = (time - this.lastGroundedTime < CONFIG.coyoteTime);
+        const hasJumpBuffered = (time - this.jumpBufferTime < CONFIG.jumpBuffer);
+        if (hasJumpBuffered) {
+            if (canCoyoteJump) { this.player.setVelocityY(CONFIG.jumpForce); this.jumpBufferTime = 0; this.lastGroundedTime = 0; }
+            else if (this.canDoubleJump) { this.player.setVelocityY(CONFIG.doubleJumpForce); this.canDoubleJump = false; this.jumpBufferTime = 0; this.events.emit('updateUI', { msg: "DOUBLE JUMP!" }); }
+        }
+
+        if (Phaser.Input.Keyboard.JustDown(this.keys.toss) || this.mobileToss) { this.tossToy(); this.mobileToss = false; }
+        if (Phaser.Input.Keyboard.JustDown(this.keys.aura) || this.mobileAura) { this.activateAura(); this.mobileAura = false; }
+
+        this.enemies.getChildren().forEach(e => {
+            if (e.type === 'hoarder') {
+                const groundY = CONFIG.height - 16;
+                e.y = groundY + 10;
+                e.body.velocity.y = 0;
+                if (this.textures.exists('hoarder_east_0') || this.textures.exists('hoarder_sprite')) {
+                    e.body.setSize(40, 110);
+                    e.body.setOffset(0, -55);
+                }
+                const inChaseRange = Phaser.Math.Distance.Between(e.x, e.y, this.player.x, this.player.y) < 200;
+                if (inChaseRange) {
+                    const dx = this.player.x - e.x;
+                    e.body.velocity.x = Math.abs(dx) < 8 ? 0 : 60 * Math.sign(dx);
+                } else {
+                    e.body.velocity.x = 0;
+                }
+                if (this.textures.exists('hoarder_east_0') && e.body) {
+                    const vx = e.body.velocity.x;
+                    const idle = !inChaseRange;
+                    let wantTex, wantAnim;
+                    if (idle && this.textures.exists('hoarder_south')) {
+                        wantTex = 'hoarder_south';
+                        wantAnim = null;
+                    } else if (this.textures.exists('hoarder_west_0')) {
+                        const movingLeft = this.player.x < e.x;
+                        wantTex = movingLeft ? 'hoarder_west_0' : 'hoarder_east_0';
+                        wantAnim = movingLeft ? 'hoarder_west_walk' : 'hoarder_east_walk';
+                    } else {
+                        wantTex = 'hoarder_east_0';
+                        wantAnim = 'hoarder_east_walk';
+                    }
+                    const onEast = e.texture.key.startsWith('hoarder_east_');
+                    const onWest = e.texture.key.startsWith('hoarder_west_');
+                    const onSouth = e.texture.key === 'hoarder_south';
+                    const wantEast = wantTex === 'hoarder_east_0';
+                    const wantWest = wantTex === 'hoarder_west_0';
+                    const wantSouth = wantTex === 'hoarder_south';
+                    if ((wantSouth && !onSouth) || (wantEast && !onEast) || (wantWest && !onWest)) {
+                        e.setTexture(wantTex, 0);
+                    }
+                    if (wantAnim && this.anims.exists(wantAnim)) e.anims.play(wantAnim, true);
+                    else if (!wantAnim) e.anims.stop();
+                    if (!this.textures.exists('hoarder_west_0')) e.setFlipX(this.player.x < e.x);
+                }
+            }
+            else if (e.type === 'buzzer') this.physics.moveToObject(e, this.player, 100);
+            else if (e.type === 'crateslinger') {
+                if (this.textures.exists('crateslinger_east') && this.textures.exists('crateslinger_sprite')) {
+                    const faceEast = this.player.x > e.x;
+                    const wantTex = faceEast ? 'crateslinger_east' : 'crateslinger_sprite';
+                    if (e.texture.key !== wantTex) e.setTexture(wantTex);
+                }
+                if (!e.lastShot || this.time.now > e.lastShot + 3200) { this.shootJunk(e); e.lastShot = this.time.now; }
+            }
+            else if (e.type === 'taxman') {
+                if (this.textures.exists('taxman_nw_sheet') && (this.textures.exists('taxman_east_0') || this.textures.exists('taxman_east_sheet'))) {
+                    const useNw = this.player.x < e.x;
+                    const wantTex = useNw ? 'taxman_nw_sheet' : (this.textures.exists('taxman_east_0') ? 'taxman_east_0' : 'taxman_east_sheet');
+                    const wantAnim = useNw ? 'taxman_nw_idle' : 'taxman_east_idle';
+                    if (e.texture.key !== wantTex) { e.setTexture(wantTex, 0); if (this.anims.exists(wantAnim)) e.anims.play(wantAnim, true); }
+                } else if (this.textures.exists('taxman_east_0') && this.textures.exists('taxman_northwest')) {
+                    const useNw = this.player.x < e.x;
+                    const wantTex = useNw ? 'taxman_northwest' : 'taxman_east_0';
+                    if (e.texture.key !== wantTex) { e.setTexture(wantTex, 0); if (!useNw && this.anims.exists('taxman_east_idle')) e.anims.play('taxman_east_idle', true); }
+                } else if (this.textures.exists('taxman_south') && this.textures.exists('taxman_northwest')) {
+                    const useNw = this.player.x < e.x;
+                    const wantTex = useNw ? 'taxman_northwest' : 'taxman_south';
+                    if (e.texture.key !== wantTex) e.setTexture(wantTex);
+                }
+                if (e.lastTax && time < e.lastTax + 2000) e.setAlpha(0.5); else e.setAlpha(1);
+            }
+        });
+
+        if (this.boss && this.boss.active) this.updateBoss(time);
+        this.toys.getChildren().forEach(t => {
+            if (!t.active) return;
+            const hoverScale = 1 + 0.08 * Math.sin(time * 0.0025 + t.x * 0.02);
+            t.setScale(hoverScale);
+        });
+        if (this.isAuraActive) {
+            this.auraCircle.setPosition(this.player.x, this.player.y - this.player.displayHeight / 2);
+            this.toys.getChildren().forEach(t => { if (Phaser.Math.Distance.Between(t.x, t.y, this.player.x, this.player.y) < 120) this.physics.moveToObject(t, this.player, 250); });
+        }
+    }
+
+    updateBoss(time) {
+        this.boss.x = Phaser.Math.Clamp(this.boss.x, this.boss.movementRange.min, this.boss.movementRange.max);
+        if (!this.boss.isMoving) this.boss.y = this.boss.baseY + Math.sin(time / 400) * 15;
+        const speedMult = this.boss.phase === 2 ? 2.0 : 1.0;
+        if (!this.boss.isVulnerable && !this.boss.isMoving && time % 2000 < 50) { this.boss.targetX = Phaser.Math.Between(this.boss.movementRange.min, this.boss.movementRange.max); this.boss.isMoving = true; }
+        if (this.boss.isMoving) {
+            const dx = this.boss.targetX - this.boss.x;
+            this.boss.setVelocityX(Math.sign(dx) * 100 * speedMult);
+            if (this.textures.exists('boss_0')) this.boss.setFlipX(dx < 0);
+            if (Math.abs(dx) < 10) { this.boss.setVelocityX(0); this.boss.isMoving = false; }
+        }
+        if (time > this.boss.nextAction) {
+            const r = Math.random(); const actionSpeed = this.boss.phase === 2 ? 0.6 : 1.0;
+            if (r < 0.35) {
+                this.events.emit('updateUI', { msg: "TAX SLAM!" }); this.boss.isVulnerable = false; this.boss.setVelocityX(0);
+                this.boss.nextAction = time + (3000 * actionSpeed);
+                this.time.delayedCall(1000 * actionSpeed, () => { if(!this.boss || !this.boss.active) return; this.boss.isVulnerable = true; this.boss.setTint(0xf1c40f); 
+                this.time.delayedCall(1500 * actionSpeed, () => { if(this.boss && this.boss.active) { this.boss.clearTint(); this.boss.isVulnerable = false; } }); });
+            } else if (r < 0.7) {
+                this.events.emit('updateUI', { msg: "HOARD VACUUM!" }); this.boss.isVulnerable = false; this.boss.setVelocityX(-80 * speedMult); 
+                this.tweens.add({ targets: this.boss, x: this.boss.x + 5, duration: 50, yoyo: true, repeat: 10 });
+                const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.boss.x, this.boss.y);
+                if (this.toysCollected > 0 && !this.isAuraActive && dist < 550) {
+                    const stealCount = Math.min(5, this.toysCollected);
+                    this.toysCollected = Math.max(0, this.toysCollected - stealCount);
+                    this.events.emit('updateUI', { toys: this.toysCollected });
+                    const pushDir = this.player.x < this.boss.x ? -1 : 1;
+                    this.player.setVelocityX(pushDir * 280);
+for (let i = 0; i < stealCount; i++) {
+                            this.time.delayedCall(80 * i, () => {
+                                if (!this.boss || !this.boss.active || !this.player || !this.player.active) return;
+                                const giftTex = this.textures.exists('gift') ? 'gift' : 'toy';
+                                const gift = this.add.sprite(this.player.x, this.player.y - 20, giftTex).setScale(1.2).setDepth(100);
+                                this.tweens.add({ targets: gift, x: this.boss.x + (i % 3 - 1) * 24, y: this.boss.y - 50, duration: 600, ease: 'Power2.In', onComplete: () => { if (gift && gift.active) gift.destroy(); } });
+                            });
+                        }
+                }
+                this.boss.nextAction = time + (5000 * actionSpeed);
+                this.time.delayedCall(2000 * actionSpeed, () => { if(!this.boss || !this.boss.active) return; this.boss.isVulnerable = true; this.boss.setTint(0xf1c40f); this.boss.setVelocityX(0); this.events.emit('updateUI', { msg: "BOSS VULNERABLE!" }); 
+                this.time.delayedCall(2000 * actionSpeed, () => { if(this.boss && this.boss.active) { this.boss.clearTint(); this.boss.isVulnerable = false; } }); });
+            } else {
+                this.events.emit('updateUI', { msg: "BOSS SUMMONING!" }); this.boss.isVulnerable = true; this.boss.setTint(0xf1c40f); this.boss.setVelocityX(0);
+                const hoarderTex = this.textures.exists('hoarder_east_0') ? 'hoarder_east_0' : (this.textures.exists('hoarder_sprite') ? 'hoarder_sprite' : 'enemy_hoarder');
+                let en = this.enemies.create(this.boss.x - 100, this.boss.baseY, hoarderTex); en.type = 'hoarder'; en.setOrigin(0.5, 1);
+                if (this.textures.exists('hoarder_east_0')) { en.setDisplaySize(75, 112); if (this.anims.exists('hoarder_east_walk')) en.anims.play('hoarder_east_walk', true); }
+                else if (this.textures.exists('hoarder_sprite')) en.setDisplaySize(75, 112);
+                if (this.textures.exists('hoarder_east_0') || this.textures.exists('hoarder_sprite')) {
+                    en.body.setSize(40, 110);
+                    en.body.setOffset(0, -55);
+                }
+                if (this.boss.phase === 2) { const droneTex = this.textures.exists('greed_drone') ? 'greed_drone' : 'enemy_buzzer'; for (let d = 0; d < 4; d++) { const dx = (d - 2) * 60; let en2 = this.enemies.create(this.boss.x - 150 + dx, this.boss.baseY, droneTex); en2.type = 'buzzer'; en2.setOrigin(0.5, 1); en2.body.setAllowGravity(false); en2.setDisplaySize(48, 48); } }
+                this.boss.nextAction = time + (4000 * actionSpeed);
+                this.time.delayedCall(2000 * actionSpeed, () => { if(this.boss && this.boss.active) { this.boss.isVulnerable = false; this.boss.clearTint(); } });
+            }
+        }
+    }
+
+    collectToy(player, toy) { toy.destroy(); this.toysCollected++; this.wholesome = Math.min(this.levelData.goal, this.wholesome + 1); this.events.emit('updateUI', { toys: this.toysCollected, wholesome: this.wholesome }); }
+
+    hitEnemy(player, enemy) {
+        if (enemy.type !== 'taxman' && enemy.type !== 'boss' && player.body && player.body.velocity.y > 0) {
+            enemy.destroy();
+            player.setVelocityY(-250);
+            this.events.emit('updateUI', { msg: "STOMPED!" });
+            return;
+        }
+        if (this.isInvulnerable || this.isAuraActive) return;
+        if (enemy.type === 'hoarder') { this.toysCollected = Math.max(0, this.toysCollected - 2); this.wholesome = Math.min(this.wholesome, this.toysCollected); this.events.emit('updateUI', { toys: this.toysCollected, wholesome: this.wholesome }); }
+        else if (enemy.type === 'taxman') { if (!enemy.lastTax || this.time.now > enemy.lastTax + 2000) { this.toysCollected = Math.max(0, this.toysCollected - 5); this.wholesome = Math.min(this.wholesome, this.toysCollected); enemy.lastTax = this.time.now; this.events.emit('updateUI', { toys: this.toysCollected, wholesome: this.wholesome }); } else return; }
+        this.takeDamage(); let dir = player.x < enemy.x ? -1 : 1; player.setVelocityX(dir * 280); player.setVelocityY(-200);
+    }
+
+    takeDamage() {
+        this.health--; this.events.emit('updateUI', { health: this.health });
+        if (this.health <= 0) { this.sound.stopByKey('level1_music'); this.sound.stopByKey('level2_music'); this.sound.stopByKey('level3_music'); this.sound.stopByKey('level4_music'); this.sound.stopByKey('level5_music'); this.gameOver = true; this.player.setVelocity(0); this.player.setAcceleration(0); this.physics.world.pause(); this.events.emit('showGameOver'); } else {
+            this.isInvulnerable = true;
+            this.player.setTint(0xff3333);
+            this.tweens.add({ targets: this.player, alpha: 0.2, duration: 100, yoyo: true, repeat: CONFIG.invulnDuration / 200, onComplete: () => { if(this.player && this.player.active) { this.isInvulnerable = false; this.player.setAlpha(1); this.player.clearTint(); } } });
+        }
+    }
+
+    shootJunk(e) {
+        if (!e || !e.active || !this.player || !this.player.active) return;
+        const fromY = e.y - (e.displayHeight || 56) / 2;
+        let junk = this.enemyProjectiles.create(e.x, fromY, 'enemy_projectile');
+        junk.body.setAllowGravity(false);
+        const targetX = this.player.x;
+        const targetY = this.player.y - (this.player.displayHeight || 0) / 2;
+        const angle = Phaser.Math.Angle.Between(e.x, fromY, targetX, targetY);
+        this.physics.velocityFromRotation(angle, 120, junk.body.velocity);
+    }
+    tossToy() {
+        const midY = this.player.y - (this.player.displayHeight || 112) / 2;
+        const tossTex = this.textures.exists('gift') ? 'gift' : 'projectile';
+        let proj = this.projectiles.create(this.player.x, midY, tossTex);
+        proj.setOrigin(0.5, 0.5);
+        if (tossTex === 'gift') proj.setDisplaySize(28, 28);
+        proj.body.setAllowGravity(false);
+        proj.setDepth(50);
+        let vx = this.player.flipX ? -380 : 380;
+        proj.setVelocityX(vx);
+        this.time.delayedCall(1200, () => { if(proj && proj.active) proj.destroy(); });
+    }
+    damageEnemy(proj, enemy) { proj.destroy(); if (enemy.type !== 'taxman' && enemy.type !== 'boss') enemy.destroy(); }
+    activateAura() { if (this.wholesome >= this.levelData.goal) { this.wholesome = 0; this.isAuraActive = true; this.isInvulnerable = true; this.auraCircle.setVisible(true); this.events.emit('updateUI', { wholesome: 0, msg: "WHOLESOME AURA ACTIVE!" }); this.tweens.add({ targets: this.auraCircle, scale: 1.2, alpha: 0.4, duration: 400, yoyo: true, repeat: -1 }); this.time.delayedCall(7000, () => { this.isAuraActive = false; this.isInvulnerable = false; if(this.auraCircle) this.auraCircle.setVisible(false); this.tweens.killTweensOf(this.auraCircle); }); } }
+
+    checkWin() {
+        if (this.toysCollected >= this.levelData.goal) { if (this.levelData.isBoss && this.boss && this.boss.active) { this.events.emit('updateUI', { msg: "DEFEAT CAPTAIN GREED FIRST!" }); return; }
+            this.gameOver = true;
+            this.player.setVelocity(0);
+            this.events.emit('updateUI', { msg: "LEVEL COMPLETE!" });
+            this.time.delayedCall(2000, () => { this.sound.stopByKey('level1_music'); this.sound.stopByKey('level2_music'); this.sound.stopByKey('level3_music'); this.sound.stopByKey('level4_music'); this.sound.stopByKey('level5_music'); this.scene.stop('UIScene'); if (this.levelIndex < LEVELS.length - 1) this.scene.start('GameScene', { levelIndex: this.levelIndex + 1 }); else this.scene.start('MenuScene'); });
+        } else this.events.emit('updateUI', { msg: `NEED ${this.levelData.goal - this.toysCollected} MORE GIFTS!` });
+    }
+}
+
+class UIScene extends Phaser.Scene {
+    constructor() { super('UIScene'); }
+    create(data) {
+        this.mainGame = data.parent; const { width, height } = CONFIG;
+        const leftX = 16; const rightX = width - 16; const topY = 14; const row2Y = 38; const msgY = 62;
+        this.toyText = this.add.text(leftX, topY, `GIFTS: 0 / ${data.goal}`, { fontSize: '16px', fill: '#39ff14', fontStyle: 'bold', fontFamily: '"Press Start 2P", cursive' });
+        this.healthText = this.add.text(leftX, row2Y, `HEARTS: ♥♥♥`, { fontSize: '16px', fill: '#e74c3c', fontFamily: '"Press Start 2P", cursive' });
+        this.meterBg = this.add.rectangle(rightX - 100, row2Y, 100, 14, 0x333333).setOrigin(0, 0.5);
+        this.meterFill = this.add.rectangle(rightX - 100, row2Y, 0, 14, 0xffffff).setOrigin(0, 0.5);
+        this.meterFlashTween = null;
+        this.add.text(rightX, topY, 'WHOLESOME', { fontSize: '11px', fill: '#39ff14', fontFamily: '"Press Start 2P", cursive' }).setOrigin(1, 0);
+        this.levelLabel = this.add.text(width/2, topY, data.levelName, { fontSize: '14px', fill: '#39ff14', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5, 0);
+        this.messageText = this.add.text(width/2, msgY, '', { fontSize: '14px', fill: '#f1c40f', backgroundColor: '#000', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5, 0);
+        
+        let fsBtn = this.add.text(width - 30, height - 30, '⛶', { fontSize: '24px', fill: '#000' }).setOrigin(0.5).setInteractive();
+        fsBtn.on('pointerdown', () => { if (this.scale.isFullscreen) this.scale.stopFullscreen(); else this.scale.startFullscreen(); });
+        
+        this.gameOverContainer = this.add.container(0, 0).setVisible(false);
+        let gameOverBg = this.add.image(width/2, height/2, 'game_over_background').setOrigin(0.5);
+        const goScaleX = width / gameOverBg.width;
+        const goScaleY = height / gameOverBg.height;
+        gameOverBg.setScale(Math.min(goScaleX, goScaleY));
+        let overlay = this.add.rectangle(width/2, height/2, width, height, 0x000000, 0.4);
+        let title = this.add.text(width/2, height/2 - 55, 'GAME OVER', { fontSize: '32px', fill: '#e74c3c', fontStyle: 'bold', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5);
+        
+        let contBtn = this.add.rectangle(width/2, height/2 + 15, 200, 45, 0x27ae60).setInteractive();
+        let contText = this.add.text(width/2, height/2 + 15, 'CONTINUE', { fontSize: '18px', fill: '#000', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5);
+        contBtn.on('pointerdown', () => { this.scene.stop('UIScene'); this.mainGame.scene.restart({ levelIndex: this.mainGame.levelIndex }); });
+        
+        let quitBtn = this.add.rectangle(width/2, height/2 + 72, 200, 45, 0xc0392b).setInteractive();
+        let quitText = this.add.text(width/2, height/2 + 72, 'QUIT', { fontSize: '18px', fill: '#000', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5);
+        quitBtn.on('pointerdown', () => { this.sound.stopByKey('level1_music'); this.sound.stopByKey('level2_music'); this.sound.stopByKey('level3_music'); this.sound.stopByKey('level4_music'); this.sound.stopByKey('level5_music'); this.scene.stop('UIScene'); this.mainGame.scene.start('MenuScene'); });
+        
+        this.gameOverContainer.add([gameOverBg, overlay, title, contBtn, contText, quitBtn, quitText]);
+
+        this.setupMobileControls(data.canToss);
+        this.mainGame.events.on('updateUI', (info) => {
+            if (info.toys !== undefined) this.toyText.setText(`GIFTS: ${info.toys} / ${data.goal}`);
+            if (info.health !== undefined) { let h = ""; for(let i=0; i<info.health; i++) h += "♥"; this.healthText.setText(`HEARTS: ${h}`); }
+            if (info.wholesome !== undefined) {
+                this.meterFill.width = data.goal > 0 ? (info.wholesome / data.goal) * 100 : 0;
+                if (this.meterFlashTween) { this.meterFlashTween.remove(); this.meterFlashTween = null; this.meterFill.setAlpha(1); }
+                if (data.goal > 0 && info.wholesome >= data.goal) this.meterFlashTween = this.tweens.add({ targets: this.meterFill, alpha: 0.45, duration: 350, yoyo: true, repeat: -1 });
+            }
+            if (info.msg) { this.messageText.setText(info.msg); this.time.delayedCall(2000, () => { if(this.messageText && this.messageText.active) this.messageText.setText(''); }); }
+        });
+        this.mainGame.events.on('showGameOver', () => { this.gameOverContainer.setVisible(true); if (this.mobileControls) this.mobileControls.setVisible(false); });
+    }
+    setupMobileControls(canToss) {
+        const { width, height } = CONFIG; if (!this.sys.game.device.input.touch) return;
+        this.mobileControls = this.add.container(0, 0); const btnAlpha = 0.5; const btnSize = 42;
+        const createBtn = (x, y, label, callbackDown, callbackUp) => {
+            let container = this.add.container(x, y); let circle = this.add.circle(0, 0, btnSize, 0xffffff, btnAlpha).setInteractive();
+            let text = this.add.text(0, 0, label, { fontSize: '26px', color: '#000', fontStyle: 'bold', fontFamily: '"Press Start 2P", cursive' }).setOrigin(0.5);
+            container.add([circle, text]); circle.on('pointerdown', () => { circle.setAlpha(0.8); callbackDown(); });
+            circle.on('pointerup', () => { circle.setAlpha(btnAlpha); if (callbackUp) callbackUp(); });
+            circle.on('pointerout', () => { circle.setAlpha(btnAlpha); if (callbackUp) callbackUp(); });
+            this.mobileControls.add(container); return container;
+        };
+        createBtn(70, height - 70, '←', () => this.mainGame.mobileLeft = true, () => this.mainGame.mobileLeft = false);
+        createBtn(170, height - 70, '→', () => this.mainGame.mobileRight = true, () => this.mainGame.mobileRight = false);
+        createBtn(width - 70, height - 70, 'J', () => { this.mainGame.mobileJump = true; this.mainGame.mobileJumpDown = true; }, () => this.mainGame.mobileJump = false);
+        if (canToss) createBtn(width - 170, height - 70, 'T', () => this.mainGame.mobileToss = true);
+        createBtn(width - 70, height - 170, 'A', () => this.mainGame.mobileAura = true);
+    }
+}
+
+const config = {
+    type: Phaser.AUTO, parent: 'game-container', width: CONFIG.width, height: CONFIG.height,
+    physics: { default: 'arcade', arcade: { gravity: { y: CONFIG.baseGravity }, debug: false, overlapBias: 12, tileBias: 32 } },
+    pixelArt: true, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    input: { activePointers: 3 }, scene: [BootScene, MenuScene, GameScene, UIScene]
+};
+window.onload = () => { new Phaser.Game(config); };
+</script>
+</body>
+</html>

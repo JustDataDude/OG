@@ -32,7 +32,7 @@ import {
 const VideoBanner = () => (
   <div className="w-full bg-charcoal overflow-hidden">
     <video
-      className="w-full h-auto max-h-[50vh] object-cover"
+      className="w-full h-auto max-h-[40vh] sm:max-h-[50vh] object-cover"
       autoPlay
       muted
       loop
@@ -100,7 +100,7 @@ const AboutSection = () => {
         </div>
 
         {/* Lore */}
-        <div className="card bg-white p-8 mb-8">
+        <div className="card bg-white p-6 sm:p-8 mb-8">
           <p className="text-lg text-charcoal/80 leading-relaxed mb-6">
             {OG92_STORY} Creator fees? All given back to the local community — as donations of toys, food, and help for those in need.
           </p>
@@ -197,15 +197,16 @@ const RoadmapSection = () => {
             Milestones we hit together — every step goes back to the community.
           </p>
         </div>
-        <div className="rounded-2xl overflow-hidden shadow-lift border-2 border-sky/20 bg-white">
-          <Image
-            src="/roadmap.png"
-            alt="The Most Wholesome Road Map - OG community milestones from 30K to 1M"
-            width={1200}
-            height={800}
-            className="w-full h-auto object-contain"
-          />
-        </div>
+          <div className="rounded-2xl overflow-hidden shadow-lift border-2 border-sky/20 bg-white">
+            <Image
+              src="/roadmap.png"
+              alt="The Most Wholesome Road Map - OG community milestones from 30K to 1M"
+              width={1200}
+              height={800}
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 90vw, 1200px"
+              className="w-full h-auto object-contain"
+            />
+          </div>
         <ul className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Roadmap milestones">
           {ROADMAP_MILESTONES.map((m) => (
             <li
@@ -324,11 +325,11 @@ const ContractSection = () => {
         </p>
 
         {/* Contract Box */}
-        <div className="card bg-white p-6 mb-8 transition-shadow duration-200 focus-within:shadow-[0_0_0_2px_rgba(255,159,67,0.25),0_8px_30px_-6px_rgba(255,159,67,0.2)]">
-          <div className="flex flex-col sm:flex-row items-center gap-4">
+        <div className="card bg-white p-4 sm:p-6 mb-8 transition-shadow duration-200 focus-within:shadow-[0_0_0_2px_rgba(255,159,67,0.25),0_8px_30px_-6px_rgba(255,159,67,0.2)]">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
             {/* Address display */}
-            <div className="flex-1 w-full">
-              <code className="block w-full px-4 py-3 bg-parchment rounded-lg text-charcoal font-mono text-sm sm:text-base break-all text-left">
+            <div className="flex-1 w-full min-w-0">
+              <code className="block w-full px-3 sm:px-4 py-3 bg-parchment rounded-lg text-charcoal font-mono text-xs sm:text-base break-all text-left">
                 {CONTRACT_ADDRESS}
               </code>
             </div>
@@ -358,7 +359,7 @@ const ContractSection = () => {
 // ============================================
 const Footer = () => {
   return (
-    <footer className="bg-charcoal text-white/80 py-12 px-4 sm:px-6 lg:px-8 footer-top-gradient">
+    <footer className="bg-charcoal text-white/80 py-12 px-4 sm:px-6 lg:px-8 footer-top-gradient safe-area-bottom">
       <div className="container-main text-center">
         {/* Main message */}
         <p className="text-xl font-serif mb-2">
