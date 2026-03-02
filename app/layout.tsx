@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Nunito, Fredoka } from "next/font/google";
 import { OG92_NAME, OG92_TAGLINE } from "@/lib/og92";
 import ScrollToTopOnLoad from "@/components/ScrollToTopOnLoad";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -53,6 +54,7 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
           <ScrollToTopOnLoad />
           {children}
         </div>
+        <Analytics />
       </body>
     </html>
   );
